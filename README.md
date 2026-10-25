@@ -1,7 +1,5 @@
 # Final Project
 
-ThermoPal Project Proposal
-
 **Team Number:** 4
 
 **Team Name:** B0_0T
@@ -38,7 +36,7 @@ The assembled TEC preserves the cooling idea without a custom thermal stack, but
 
 ### 3. System Block Diagram
 
-![Subsystems, communication interfaces and power domains](assets/system-block-diagram.png)
+![Subsystems, communication interfaces and power domains](images/proposal/diagrams/system-block-diagram.png)
 
 A fused 12 V, 6.67 A supply feeds three branches: the fixed-polarity fan, a 5 V logic buck and a normally open relay supplying the Pololu 1451 H-bridge. The bridge reverses the TEC only; the fan always retains its original polarity. Two NC thermostats, mounted on opposite thermal interfaces, interrupt the relay coil independently of the MCU. Fan and logic remain powered after a thermal cutoff.
 
@@ -46,7 +44,7 @@ Two 10 kohm, B3950 NTCs feed ADC channels through student-built dividers and RC 
 
 #### Analog inputs and hardware cutoff
 
-![NTC conditioning, protected power branches, thermal cutoff and driver feedback](assets/circuit-plan.png)
+![NTC conditioning, protected power branches, thermal cutoff and driver feedback](images/proposal/diagrams/circuit-plan.png)
 
 Each NTC input uses a 10 kohm reference and a 1 kohm / 1 uF ADC filter, giving an approximate 26.5 Hz cutoff near 25 C. A 100 kohm / 33 kohm divider monitors switched bridge supply voltage, producing about 2.98 V for a 12 V supply; ADC settling will be checked after channel changes.
 
@@ -72,13 +70,13 @@ The face will animate pupils, eyelids and a small mouth for idle, warming, cooli
 
 ### 4. Design Sketches
 
-![Naiwa embracing a coordinated thermal pod](assets/naiwa-product-concept.png)
+![Naiwa embracing a coordinated thermal pod](images/proposal/design-sketches/naiwa-product-concept.png)
 
 The appearance concept pairs a seated yellow Naiwa with a cream thermal pod. Brown feet, green eye rims and a matching cream belly tie the two shells together. A concealed chassis and wiring path make them one serviceable device; colors and cosmetic contours remain adjustable. MODE and SET are the two local controls.
 
 **Preliminary appearance concept.** The rendered cup and facial features are illustrative. In the prototype, both hands attach to the cool pod wall at least 18 mm below the disc underside; the far hand will sit lower than shown in the rendering. The existing TFT also requires closer pupil spacing than the rendering shows. The layout below defines the preliminary component dimensions and space allocations.
 
-![Dimensioned component and cup allocations](assets/packaging-study.png)
+![Dimensioned component and cup allocations](images/proposal/design-sketches/packaging-study.png)
 
 The working envelope is about 290 x 190 x 185 mm, excluding cup and external adapter. The 170 mm pod contains the 94 x 94 x 78 mm thermal-core allowance beneath a 150 mm diameter, 3 mm aluminum disc. This readily sourced plate leaves about 35 mm around the selected cup on each side; it favors simple perimeter supports over minimum size. A smaller plate is a later refinement only if compatible stock and the load path are verified. Nominal plate height is 111 mm: 12 mm feet, 3 mm floor, 15 mm intake, 78 mm core and 3 mm disc. Four perimeter posts carry cup load around the TEC; support height will be shimmed without loading its ceramic.
 
