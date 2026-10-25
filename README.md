@@ -7,7 +7,7 @@
 | Team Member Name | Email Address       |
 |------------------|---------------------|
 | [Yiran Zhu]         | [yiranzhu@engineering.upenn.edu]           |
-| [Name 2]         | [Email 2]           |
+| [Qianya Gao]         | [qianyag@engineering.upenn.edu]           |
 | [Name 3]         | [Email 3]           |
 
 **GitHub Repository URL:**
