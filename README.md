@@ -1,116 +1,184 @@
 # Final Project
 
-**Team Number:**
+ThermoPal Project Proposal
 
-**Team Name:**
+**Team Number:** 4
 
-| Team Member Name | Email Address       |
-|------------------|---------------------|
-| [Yiran Zhu]         | [yiranzhu@engineering.upenn.edu]           |
-| [Qianya Gao]         | [qianyag@engineering.upenn.edu]           |
-| [Name 3]         | [Email 3]           |
+**Team Name:** B0_0T
 
-**GitHub Repository URL:**
+| Team Member Name | Email Address |
+| --- | --- |
+| Yiran Zhu | annie@seas.upenn.edu |
+| Qianya Gao | qianyag@seas.upenn.edu |
+| Yuchen He | heyuchen@seas.upenn.edu |
 
-**GitHub Pages Website URL:** [for final submission]*
+**GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t04
 
 ## Final Project Proposal
 
 ### 1. Abstract
 
+ThermoPal is a temperature-controlled cup coaster with an expressive desktop-companion enclosure. An ATmega328PB reads two analog temperature sensors and controls a reversible thermoelectric module, while two small displays show an animated face and operating information. We will prioritize dependable warming and holding, then test whether the same hardware can produce useful below-ambient drink cooling. The project combines analog signal conditioning, timer-driven feedback and interrupt-based interaction in one working device. Optional PC text chat will let the companion respond to the user and its thermal state after the local system works reliably.
+
 ### 2. Motivation
+
+A drink often goes cold while we study, and a simple warmer gives little indication of what is happening at the cup. We want a device that keeps a small drink warm, makes its operating state easy to understand and feels at home on a study desk. An animated face provides personality; the separate temperature display keeps the practical information visible.
+
+The engineering challenge is getting heat through a real cup bottom while controlling temperature, rejecting waste heat and keeping liquid away from electronics. We will use a selected single-wall metal cup and regulate the plate. Drink temperature will be measured separately during testing, so the display will explicitly say PLATE.
+
+#### Choice of thermal architecture
+
+| Approach | What it offers | Main tradeoff | Decision |
+| --- | --- | --- | --- |
+| Reversible TEC with assembled sink and fan | Heating and potential below-ambient cooling from one actuator | High power demand, heat rejection and uncertain cup contact | Selected for the first prototype |
+| TEC heating with fan-assisted cooldown | Reuses the same hardware if cooling proves weak | Can only approach ambient; fan benefit needs testing | First fallback |
+| Separate heater or custom cup jacket | Efficient heating or better thermal contact | Another actuator or more fabrication and integration | Reserve for a necessary redesign |
+
+The assembled TEC preserves the cooling idea without a custom thermal stack, but its nominal rating cannot predict heat transfer through a removable cup. We will test cup-bottom flatness, contact and liquid response before finalizing the shell. If cooling is ineffective or unsafe, we will keep qualified warming and evaluate fan-assisted cooldown. If the fan adds little benefit, we will omit that mode. Scope changes will be agreed with our Account Manager during sprints and reflected in the requirements.
 
 ### 3. System Block Diagram
 
+![Subsystems, communication interfaces and power domains](assets/system-block-diagram.png)
+
+A fused 12 V, 6.67 A supply feeds three branches: the fixed-polarity fan, a 5 V logic buck and a normally open relay supplying the Pololu 1451 H-bridge. The bridge reverses the TEC only; the fan always retains its original polarity. Two NC thermostats, mounted on opposite thermal interfaces, interrupt the relay coil independently of the MCU. Fan and logic remain powered after a thermal cutoff.
+
+Two 10 kohm, B3950 NTCs feed ADC channels through student-built dividers and RC filters. MODE and SET buttons provide local input. An issued Adafruit 358 color TFT uses SPI for the face, while one Adafruit 326 I2C OLED shows temperature and mode. UART through the board's USB debugger carries logs and optional PC interaction. High-current wiring returns directly to the power distribution point, away from sensor returns. A documented source selector separates external 5 V from USB power; 12 V never connects to MCU VIN.
+
+#### Analog inputs and hardware cutoff
+
+![NTC conditioning, protected power branches, thermal cutoff and driver feedback](assets/circuit-plan.png)
+
+Each NTC input uses a 10 kohm reference and a 1 kohm / 1 uF ADC filter, giving an approximate 26.5 Hz cutoff near 25 C. A 100 kohm / 33 kohm divider monitors switched bridge supply voltage, producing about 2.98 V for a 12 V supply; ADC settling will be checked after channel changes.
+
+#### Control and course concepts
+
+We will begin with safe power-step experiments to estimate thermal gain, delay and settling time. These measurements will guide a simple PI controller with bounded output and anti-windup, preventing accumulated error from causing a large overshoot after saturation or a mode change. Heating and cooling will have separate tuning if needed. A calibrated external probe will distinguish controller error from sensor error.
+
+| Topic | How we will apply it | What we will measure |
+| --- | --- | --- |
+| Timers and PWM | Hardware PWM and a periodic control schedule | PWM frequency, control jitter, settling and overshoot |
+| Interrupts | ADC acquisition, button events and UART reception with short handlers | Response latency under display updates and serial traffic |
+| Filtering and signal conditioning | Ratiometric NTC divider, analog RC and digital low-pass filter | Raw versus filtered noise, calibration error and added delay |
+
+SPI and I2C displays satisfy the serial-peripheral requirement separately from these three topics. The NTCs and buttons provide multiple inputs, including analog inputs; the TEC and displays provide distinct outputs. All three students will write and understand the bare-metal register-level C firmware, following the restriction on AI-generated embedded firmware.
+
+OFF, HEAT, COOL and latched FAULT organize local operation; READY is an indication within an active mode. MODE selects OFF/HEAT/COOL, and SET cycles the qualified temperature presets. A blocked reversal shows WAIT while drive stays off. Holding SET for two seconds clears a fault only after its cause is removed and returns to OFF; it does not restart heating. The controller will switch off before reversal, clear accumulated control error and require a deliberate restart after faults. Pull-downs keep drive off during reset. A watchdog, serviced only after normal control work completes, will recover a stalled main loop to OFF. Bridge-supply voltage feedback and driver diagnostics help detect a cutoff or driver failure.
+
+A full color frame needs 40,960 bytes, exceeding the MCU's 2 KB SRAM. We will draw simple eyes and mouth into the TFT controller using small transfers and one shared 128-byte scratch buffer. Expressions update at about 5-8 Hz. Bounded SPI/I2C transfers leave time for the 20 Hz control task; timing and SRAM margin will be measured with both displays and UART active.
+
+#### Companion interaction
+
+The face will animate pupils, eyelids and a small mouth for idle, warming, cooling, ready and fault. Printed green eye rims surround the central display apertures; a yellow mask conceals the rectangular TFT. The status screen will always show PLATE temperature, mode and target. Both buttons work without a computer. Optional typed PC chat will combine a user message with read-only device status to produce a short reply and an allowed facial expression. Credentials stay on the PC. The model will have no route to set thermal power, change a target or reset a fault. A lost connection leaves local operation running. Local fault and thermal-status expressions take priority over chat expressions.
+
 ### 4. Design Sketches
+
+![Naiwa embracing a coordinated thermal pod](assets/naiwa-product-concept.png)
+
+The appearance concept pairs a seated yellow Naiwa with a cream thermal pod. Brown feet, green eye rims and a matching cream belly tie the two shells together. A concealed chassis and wiring path make them one serviceable device; colors and cosmetic contours remain adjustable. MODE and SET are the two local controls.
+
+**Preliminary appearance concept.** The rendered cup and facial features are illustrative. In the prototype, both hands attach to the cool pod wall at least 18 mm below the disc underside; the far hand will sit lower than shown in the rendering. The existing TFT also requires closer pupil spacing than the rendering shows. The layout below defines the preliminary component dimensions and space allocations.
+
+![Dimensioned component and cup allocations](assets/packaging-study.png)
+
+The working envelope is about 290 x 190 x 185 mm, excluding cup and external adapter. The 170 mm pod contains the 94 x 94 x 78 mm thermal-core allowance beneath a 150 mm diameter, 3 mm aluminum disc. This readily sourced plate leaves about 35 mm around the selected cup on each side; it favors simple perimeter supports over minimum size. A smaller plate is a later refinement only if compatible stock and the load path are verified. Nominal plate height is 111 mm: 12 mm feet, 3 mm floor, 15 mm intake, 78 mm core and 3 mm disc. Four perimeter posts carry cup load around the TEC; support height will be shimmed without loading its ceramic.
+
+The selected cup's seller dimensions are approximately 79 mm wide x 85 mm high; the 110 mm diameter x 110 mm high dashed outline is a larger clearance reserve, not that cup's actual size. The corresponding cup rim is about 196 mm above the desk. The offset face remains visible beside it. Cup-bottom flatness, handle sweep and liquid response require actual-part checks; geometric clearance does not establish thermal compatibility with other cups.
+
+The dry compartment inside Naiwa reserves 55 W x 25 D x 95 H mm for a vertical MCU installation and 70 W x 25 D x 55 H mm for the bridge/relay layer, with separate power-distribution and connector space. The face TFT board is 56 x 34 x 6.5 mm; the status OLED board is 29.2 x 26.7 x 6.2 mm. The OLED, two buttons and inlet remain accessible. A full-size mock-up will verify board headers, wire bends, cover access and the curved shells before final CAD.
+
+The mask keeps printed green eye rims outside the screen, while pupils, eyelids and mouth use its approximately 35 x 28 mm active area. A removable mask and PCB cradle locate the TFT without pressing its glass. A small face coupon will establish opening sizes, alignment, viewing angle, color matching and clip retention before the full shell is printed. If the coupon gives a poor viewing result, we will revise the mask or consider two face panels after checking space, MCU pins and cost; the current BOM retains one face TFT and one status OLED.
+
+The thermal pod retains a clear intake/exhaust path and liquid separation from electronics. Arms stay below the metal disc and do not cover exhaust slots. Cosmetic face and access panels will use releasable clips where practical; cup support and thermal retention remain independent. No LED strip is included in the current BOM. HEAT/COOL and faults remain readable on the status display.
+
+Fabrication uses lab FDM printing, staff-supervised disc drilling/deburring and ordinary soldering. PETG is proposed near the thermal bay; PLA is limited to cool cosmetic surfaces. About 0.5 kg total filament is a resource estimate including trials and reprints. Final colors, material split and mass follow lab stock, thermal tests and slicing. The 170 mm pod and separate character shell fit the 250 x 210 mm bed individually; larger chassis pieces can be split. Cosmetic detail will be simplified if it delays reliable operation.
 
 ### 5. Software Requirements Specification (SRS)
 
 **5.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
+MCU: microcontroller. ADC: analog-to-digital converter. PWM: pulse-width modulation. PI: proportional-integral feedback. I2C: two-wire serial bus. SPI: synchronous serial peripheral interface. UART: asynchronous serial link. SRAM: working memory. FAULT: a latched shutdown requiring deliberate restart.
 
 **5.2 Functionality**
 
-| ID     | Description                                                                                                                                                                                                              |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds                                                                                                                 |
-| SRS-02 | The distance sensor shall operate and report values at least every .5 seconds.                                                                                                                                           |
-| SRS-03 | Upon non-nominal distance detected (i.e., the trap mechanism has changed at least 10 cm from the nominal range), the system shall be able to detect the change and alert the user in a timely manner (within 5 seconds). |
-| SRS-04 | Upon a request from the user, the system shall get an image from the internal camera and upload the image to the user system within 10s.                                                                                 |
+The following are proposed acceptance targets. Early thermal measurements may change tuning, limits or cooling scope, with changes documented during sprints.
+
+| ID | Description |
+| --- | --- |
+| SRS-01 | Acquire both NTCs at about 200 Hz per channel and update filtered temperatures/control at 20 Hz, with <=10% control-interval variation. **Validation:** Calibrate near 15, 25 and 50 C to <=1 C error. Compare raw/filtered noise and lag; measure timing during display/UART load. |
+| SRS-02 | Regulate a selectable warm-plate target with bounded feedback control. Hold 45 C +/-2 C for 30 min after settling, with <=3 C overshoot. **Validation:** Log an independent plate reference, power-step response and cup-placement disturbance. Enable 50 C only after thermal tests pass. |
+| SRS-03 | Reset and watchdog recovery shall leave TEC off. Detected sensor open/short, overtemperature, driver fault or unexpected bridge-supply loss shall disable PWM/RUN within 100 ms and latch FAULT. **Validation:** Inject electrical faults on dummy loads before thermal tests. Measure detection-to-command delay and actual drive removal separately. Test a stalled main loop. |
+| SRS-04 | Display PLATE temperature, mode, target and faults, with five expressions and status updates within 250 ms. **Validation:** Inspect all states with cup installed. Check bounded SPI/I2C transfers, shared buffer and stack/SRAM margin. |
+| SRS-05 | Buttons shall respond within 200 ms. Reversal shall first disable drive, clear the PI integral and wait >=1 s with both interfaces at 18-40 C. **Validation:** Exercise controls during regulation and qualify the pause, temperature range and polarity sequence. |
+| SRS-06 | Local operation shall run 30 min without a PC. UART shall report both temperatures, mode and commanded duty at >=1 Hz. **Validation:** Disconnect/reconnect USB; verify external-5 V selection, isolation from USB power and continuous local control. |
+| SRS-07 | Optional PC chat shall provide typed replies and allowed expressions without thermal-control or fault-reset commands. **Validation:** Test three interactions, malformed messages and network loss while local control continues. |
 
 ### 6. Hardware Requirements Specification (HRS)
 
 **6.1 Definitions, Abbreviations**
 
-Here, you will define any special terms, acronyms, or abbreviations you plan to use for hardware
+TEC: thermoelectric module. NTC: negative-temperature-coefficient thermistor. RC: resistor-capacitor filter. NC/NO: normally closed/open contact. RH: relative humidity. PETG and PLA: FDM printing plastics. Thermal limits refer to measured interfaces; PLATE is not a direct liquid-temperature measurement.
 
 **6.2 Functionality**
 
-| ID     | Description                                                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. |
-| HRS-02 | A noisemaker shall be inside the trap with a strength of at least 55 dB.                                                           |
-| HRS-03 | An electronic motor shall be used to reset the trap remotely and have a torque of 40 Nm in order to reset the trap mechanism.      |
-| HRS-04 | A camera sensor shall be used to capture images of the trap interior. The resolution shall be at least 480p.                       |
+| ID | Description |
+| --- | --- |
+| HRS-01 | Integrate >=2 inputs, an analog ADC input, >=2 outputs and an I2C/SPI peripheral in one device. **Validation:** Demonstrate NTCs, buttons, TEC, SPI face and I2C status operating together under one firmware image. |
+| HRS-02 | Preferred cooling: 150 g water, 25 to <=20 C in 20 min at 24-25 C ambient, and >=4 C below an unpowered control. **Validation:** Three paired trials with an independent immersed probe. Evaluate fan fallback toward ambient only if TEC cooling is unsuitable. |
+| HRS-03 | Warm 150 g water from 25 to 35 C in 20 min. With a lid, water starting at 45 C shall remain >40 C and >=3 C above control after 30 min. **Validation:** Use identical cup, contact, lid and ambient conditions. Measure liquid separately from the plate. |
+| HRS-04 | Continuous input shall stay <=6.0 A on the 6.67 A supply. TEC paths shall use rated terminals and 18 AWG wire. **Validation:** Measure startup/DC/PWM current, voltage drop and connector/driver temperatures. Keep high current off breadboards. |
+| HRS-05 | Either thermostat shall independently open the relay coil circuit. Software shall stop at indicated 55 C on either interface; post-trip peak shall remain <75 C. **Validation:** Test both cutoffs separately, then measure mounting lag and actual drive removal against the TEC's 80 C ceiling. |
+| HRS-06 | Support 1 kg without tipping or permanent deformation. Accessible enclosure surfaces shall stay <45 C and PLA panels <40 C. **Validation:** Proof-load and test button-force stability. Map temperatures and check support creep during both retained thermal modes. |
+| HRS-07 | Keep liquid out of electronics within an initial 20-25 C, RH <=50% operating envelope. Stop drive at an indicated cold-interface temperature of 18 C. **Validation:** Measure RH and cold-surface gradients. Inspect both polarities and drip paths for 30 min; stop testing if moisture appears. |
+| HRS-08 | Integrate thermal hardware, controls and expressive displays in a serviceable desktop enclosure. Final dimensions and styling shall follow fit, wiring and airflow tests. **Validation:** Check actual parts, cup removal, visibility, airflow, connector retention and cover access before final printing. |
+
+#### Thermal feasibility and operating limits
+
+Cooling 150 g of water by 5 K removes 3,135 J, or 2.61 W net over 20 min. Allowing for an assumed 50 g steel cup, the approximately 143 g aluminum disc cooling by 7 K to the initial 18 C guard and 1-3 W of heat gain gives about 4.5-6.5 W of average cold-side load. At 60 W electrical input, the sink must reject roughly 65-67 W. A 55 C fin-base limit in a 25 C room therefore requires effective sink-to-air resistance of about 0.45 K/W or lower. This is a calculated requirement, not a published rating of the selected sink. Cup contact, bottom-cooling stratification and enclosed airflow will determine whether the cooling target is achievable.
+
+We will test full-DC cooling on a current-limited bench supply before evaluating 15-20 kHz PWM. High PWM frequency does not make TEC current smooth, so we will compare stability, input energy and noise rather than assume efficient cooling from the driver's motor rating. The 6 A limit applies to the complete device and does not replace checks of instantaneous branch current.
+
+The NTC's catalog thermal time constant is up to 15 s. Electrical fault response, sensor response and thermostat trip lag are separate measurements. The 100 ms software target starts after a fault is detected; it is not a 100 ms overtemperature guarantee. Mechanical thermostats provide an independent cutoff but reset automatically, so the prototype remains attended. Software will latch a detected cutoff and require manual restart.
+
+Heating reverses the TEC and can make the lower fins cold. Condensation checks therefore apply in both modes. At 25 C and 50% RH the dew point is about 14 C; the 18 C guard is a starting margin that must survive measured sensor error and local gradients. Moisture inspection is manual. Humidity is checked manually; spill exposure is outside the initial qualification.
 
 ### 7. Bill of Materials (BOM)
 
+The [project BOM](https://docs.google.com/spreadsheets/d/11kOpGOFjXiqWCVX3qactPIru6UwWZ-g0PfxNl2Kbuu0/edit#gid=253149064) is the single maintained procurement list. It gives exact parts to order, quantities, spares and supplier links in the course template. Lab printing is an estimated resource request; final filament mass and colors will be updated after slicing.
+
+The Adafruit 1335 supplies a matched TEC, heatsink and fan. The Pololu 1451 provides reversible drive with 5 V logic compatibility. A MEAN WELL GST90A12-P1M 12 V / 6.67 A adapter provides more headroom than a 5 A supply shared with the fan and logic. Two Adafruit 372 NTCs measure the plate and fin base; two 67L060 thermostats and a normally open relay provide independent thermal cutoff. The aluminum disc spreads heat and carries the selected single-wall cup.
+
+Quoted purchases total **$165.38**, excluding shipping and tax. This is $15.38 above the approximately $150 budget and includes the power cord, cup, wiring, protection, thermal compound, insulation and selected spares. We prefer this modest increase to leaving assembly materials unbudgeted. We reuse kit components and listed course inventory for the MCU, buttons, sensors, displays and buck converter. Kit parts and course inventory requests are listed without prices; inventory allocation will be arranged with staff at the parts meeting. One spare NTC, two spare fuses, two spare transistors, one spare button and selected passive/fastener spares are included. Printed cradles, guides, feet and labels share the estimated filament use. A compatible Detkin supply can replace the quoted adapter purchase; the listed price remains in the budget rather than assuming unallocated equipment is free. Optional chat requires no additional electronics.
+
 ### 8. Final Demo Goals
+
+We will demonstrate one assembled ThermoPal running one firmware image. A user will select a mode, read the plate temperature and target, and see the face change with operating state. A brief sensor-disconnection test will show the drive switching off and FAULT latching. Recorded heating/holding curves will support the live demonstration, since a five-minute presentation cannot show a 30-minute thermal test. If retained, cooling will be supported by repeated liquid-temperature comparisons and a live temperature trend. Optional chat will be shown only after these functions work.
+
+The demo needs a stable desk, outlet, ventilation and laptop. Liquid tests require a staff-approved contained area under the dry-lab policy. Test water is non-consumable, operation is attended and the enclosure contains only low-voltage DC wiring.
+
+#### Experiments and engineering results
+
+We will first bring up sensing, reset behavior and relay/bridge control on dummy loads. Mounted-probe calibration and fixed-duty thermal steps will establish useful temperature accuracy and response time. PI tuning will then be compared with a simple on/off controller at the same target, cup and starting conditions, using overshoot, steady-state error and disturbance recovery. If PI offers little improvement, the simpler controller remains a reasonable choice.
+
+Thermal trials will use 150 +/-1 g water, a probe fixed at middle depth, identical lid/contact and recorded ambient/RH. Unstirred measurements represent normal use; a separate stirred trial will diagnose stratification. We will record plate, fin and water temperatures, input voltage/current and commanded duty. Three paired powered/unpowered cooling trials will test usefulness. Each pair uses the same cup in separate runs, reset to the same starting temperatures, with run order alternated. Fan-on/fan-off trials will evaluate any cooldown fallback.
+
+Fault tests will cover sensor open/short, reset, watchdog recovery, UART/display-bus failure and separate thermostat openings. Enclosure tests will repeat retained operating modes, measure hot spots, check condensation and proof-load the supports. Raw CSV, calibration records, scope captures and failed trials will accompany plots of temperature, timing and energy. These records will show what the integrated design achieves and where it falls short.
+
+#### Main risks
+
+| Risk | Early test | Response |
+| --- | --- | --- |
+| Weak cooling or excessive heat rejection | Actual cup/water response, fin temperature and input power | Improve contact/airflow, then choose TEC cooling, measured fan cooldown or warming only. |
+| Condensation or delayed cutoff | Both polarities, surface gradients and trip-lag tests | Restrict temperature/environment limits; disable a mode if safe margins cannot be maintained. |
+| Parts delays or unavailable stock | Check procurement during Week 1 | Develop sensing, displays and dummy-load control in parallel; decide cooling within 48 h of assembly receipt. |
+| Integration or print rework | Working subsystem review each week and full-size fit mock-up | Keep modular panels and a working local system; defer chat and cosmetic detail. |
 
 ### 9. Sprint Planning
 
-| Milestone  | Functionality Achieved | Distribution of Work |
-| ---------- | ---------------------- | -------------------- |
-| Sprint #1  |                        |                      |
-| Sprint #2  |                        |                      |
-| MVP Demo   |                        |                      |
-| Final Demo |                        |                      |
+We plan approximately eight hours per person per week, or 96 person-hours over four weeks. Yuchen He (A) leads thermal/power work and analog acquisition. Qianya Gao (B) leads timers, feedback, fault handling and serial integration. Yiran Zhu (C) leads mechanics, displays/buttons and documentation. Each member writes firmware and cross-reviews the integrated implementation. We will meet the Account Manager before Nov 6 and order before Nov 16.
 
-**This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
-
-## Sprint Review #1
-
-### Last week's progress
-
-### Current state of project
-
-### Next week's plan
-
-## Sprint Review #2
-
-### Last week's progress
-
-### Current state of project
-
-### Next week's plan
-
-## MVP Demo
-
-## Final Report
-
-Don't forget to make the GitHub pages public website!
-If you’ve never made a GitHub pages website before, you can follow this webpage (though, substitute your final project repository for the GitHub username one in the quickstart guide):  [https://docs.github.com/en/pages/quickstart](https://docs.github.com/en/pages/quickstart)
-
-### 1. Video
-
-### 2. Images
-
-### 3. Results
-
-#### 3.1 Software Requirements Specification (SRS) Results
-
-| ID     | Description                                                                                               | Validation Outcome                                                                          |
-| ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds. | Confirmed, logged output from the MCU is saved to "validation" folder in GitHub repository. |
-
-#### 3.2 Hardware Requirements Specification (HRS) Results
-
-| ID     | Description                                                                                                                        | Validation Outcome                                                                                                      |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. | Confirmed, sensed obstacles up to 15cm. Video in "validation" folder, shows tape measure and logged output to terminal. |
-|        |                                                                                                                                    |                                                                                                                         |
-
-### 4. Conclusion
-
-## References
+| Milestone | Functionality Achieved | Distribution of Work |
+| --- | --- | --- |
+| Sprint #1 review Nov 13 | Weeks 1-2, Oct 26-Nov 8: sensing, displays and logs; safe dummy-load control; initial heating; cooling decision targeted by Nov 6. | A: procurement, calibration and thermal steps. B: timer/PWM, feedback and safe states. C: displays/buttons, fit mock-up and structural tray. Record sensor accuracy and power limits. |
+| Sprint #2 review Nov 20 | Weeks 3-4, Nov 9-20: integrate retained modes, test enclosed operation and collect repeated results. | A: power, liquid response and cutoff lag. B: watchdog, fault injection and timing stress. C: shell, paired trials and plots. Cross-check regulation and support tests. |
+| MVP Demo Nov 20 | One firmware image runs retained thermal modes, displays and local controls in an assembled device. | All demonstrate measured requirements. A: thermal evidence. B: control/fault behavior. C: mechanical/UI integration and repair plan. |
+| Final Demo Dec 4 | Reliable prototype and documented validation. Chat only after local functions work. | All run regression and demo. A/B explain thermal/control results; C presents mechanical/UI integration. Final report due Dec 7. |
