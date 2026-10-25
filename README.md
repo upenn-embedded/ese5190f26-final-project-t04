@@ -172,11 +172,11 @@ Fault tests will cover sensor open/short, reset, watchdog recovery, UART/display
 
 ### 9. Sprint Planning
 
-We plan approximately eight hours per person per week, or 96 person-hours over four weeks. Yuchen He (A) leads thermal/power work and analog acquisition. Qianya Gao (B) leads timers, feedback, fault handling and serial integration. Yiran Zhu (C) leads mechanics, displays/buttons and documentation. Each member writes firmware and cross-reviews the integrated implementation. We will meet the Account Manager before Nov 6 and order before Nov 16.
+We plan approximately eight hours per person per week, or 96 person-hours over four weeks. Our initial leads are Yuchen He (A) for thermal/power work and analog acquisition, Qianya Gao (B) for timers, feedback, fault handling and serial integration, and Yiran Zhu (C) for mechanics, displays/buttons and documentation. The work distribution below reflects these initial roles; we will adjust responsibilities as the design and workload develop. Each member will write firmware, contribute to integration and testing, and cross-review the implementation. We will meet the Account Manager before Nov 6 and order before Nov 16.
 
 | Milestone | Functionality Achieved | Distribution of Work |
 | --- | --- | --- |
 | Sprint #1 review Nov 13 | Weeks 1-2, Oct 26-Nov 8: sensing, displays and logs; safe dummy-load control; initial heating; cooling decision targeted by Nov 6. | A: procurement, calibration and thermal steps. B: timer/PWM, feedback and safe states. C: displays/buttons, fit mock-up and structural tray. Record sensor accuracy and power limits. |
 | Sprint #2 review Nov 20 | Weeks 3-4, Nov 9-20: integrate retained modes, test enclosed operation and collect repeated results. | A: power, liquid response and cutoff lag. B: watchdog, fault injection and timing stress. C: shell, paired trials and plots. Cross-check regulation and support tests. |
 | MVP Demo Nov 20 | One firmware image runs retained thermal modes, displays and local controls in an assembled device. | All demonstrate measured requirements. A: thermal evidence. B: control/fault behavior. C: mechanical/UI integration and repair plan. |
-| Final Demo Dec 4 | Reliable prototype and documented validation. Chat only after local functions work. | All run regression and demo. A/B explain thermal/control results; C presents mechanical/UI integration. Final report due Dec 7. |
+| Final Demo Dec 4 | Reliable prototype and documented validation. Chat only after local functions work. | All run regression, present the project and explain their contributions. Final report due Dec 7. |
