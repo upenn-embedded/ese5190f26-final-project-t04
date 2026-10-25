@@ -82,7 +82,7 @@ The working envelope is about 290 x 190 x 185 mm, excluding cup and external ada
 
 The selected cup's seller dimensions are approximately 79 mm wide x 85 mm high; the 110 mm diameter x 110 mm high dashed outline is a larger clearance reserve, not that cup's actual size. The corresponding cup rim is about 196 mm above the desk. The offset face remains visible beside it. Cup-bottom flatness, handle sweep and liquid response require actual-part checks; geometric clearance does not establish thermal compatibility with other cups.
 
-The dry compartment inside Naiwa reserves 55 W x 25 D x 95 H mm for a vertical MCU installation and 70 W x 25 D x 55 H mm for the bridge/relay layer, with separate power-distribution and connector space. The face TFT board is 56 x 34 x 6.5 mm; the status OLED board is 29.2 x 26.7 x 6.2 mm. The OLED, two buttons and inlet remain accessible. A full-size mock-up will verify board headers, wire bends, cover access and the curved shells before final CAD.
+The dry compartment inside Naiwa reserves 55 W x 25 D x 95 H mm for a vertical MCU installation and 70 W x 25 D x 55 H mm for the bridge/relay layer, with separate power-distribution and connector space. The face TFT board is 56 x 34 x 6.5 mm; the status OLED board is 29.2 x 26.7 x 6.2 mm. The OLED, two buttons and inlet remain accessible. A full-size mock-up will verify board headers, wire bends, cover access and the curved shells before final CAD. The assembly check will also establish the thermostat clamps, plate retention, mating fasteners and terminal insulation; thermal compound alone does not retain parts. The current screw line will be revised to match the verified joint stack before ordering.
 
 The mask keeps printed green eye rims outside the screen, while pupils, eyelids and mouth use its approximately 35 x 28 mm active area. A removable mask and PCB cradle locate the TFT without pressing its glass. A small face coupon will establish opening sizes, alignment, viewing angle, color matching and clip retention before the full shell is printed. If the coupon gives a poor viewing result, we will revise the mask or consider two face panels after checking space, MCU pins and cost; the current BOM retains one face TFT and one status OLED.
 
@@ -153,9 +153,22 @@ We will demonstrate one assembled ThermoPal running one firmware image, centered
 
 Active cooling is our next demonstration goal if testing establishes a useful, safe effect. Otherwise, we will show the agreed fan-cooldown or warming-only scope and explain the measured limitation. PC chat is an optional extension. The final enclosure may simplify the concept styling but must integrate and protect the working hardware.
 
-The demo needs a stable desk, outlet, ventilation and laptop. Liquid tests require a staff-approved contained area under the dry-lab policy. Test water is non-consumable, operation is attended and the enclosure contains only low-voltage DC wiring.
+The demo needs a stable desk, outlet, ventilation and laptop. A containment tray, fixed probe support and heat-resistant test surface will be used for liquid trials. Liquid tests require a staff-approved contained area under the dry-lab policy. Test water is non-consumable, operation is attended and the enclosure contains only low-voltage DC wiring.
 
 #### Experiments and engineering results
+
+The test setup uses shared instruments where possible. These resources are separate from the parts installed in ThermoPal; any additional purchases will be included in the same BOM.
+
+| Test resource | Use and sourcing plan |
+| --- | --- |
+| Independent contact thermometer; immersion and surface probes | Verify water, plate and fin temperatures. Detkin lists a Keysight 34461A with RTD/thermistor capability; we will request compatible probes or arrange a suitable standalone thermometer. Probe availability is not established by the instrument listing. |
+| Balance and ambient temperature/RH meter | Check water mass and condensation conditions. Arrange lab or team-owned instruments and check specifications before trials; a course sensor module alone is not a complete measuring instrument. |
+| Current-limited DC supply and DMM | Bring-up, voltage/current and wiring checks. Use Detkin's listed E36441A and 34461A, or equivalent instruments with suitable leads and ratings. |
+| Oscilloscope and logic analyzer | Measure PWM, control timing, bus activity and fault shutdown using shared lab equipment. |
+| Containment tray, heat-resistant surface and probe fixture | Conduct liquid trials in a staff-approved area. The printed lid/fixture is included in the filament allowance; arrange the tray and test surface before testing. |
+| Caliper, soldering and supervised drilling/deburring tools | Check actual fit, assemble wiring and finish the plate using approved lab workspaces. |
+
+Reference uncertainty and mounting error will be included when assessing the 1 C sensor-accuracy goal. A household probe thermometer may support liquid trends if its specifications and immersion limits are suitable. Manual timestamped readings are sufficient for slow liquid trials; fast fault tests require scope captures.
 
 We will first bring up sensing, reset behavior and relay/bridge control on dummy loads. Mounted-probe calibration and fixed-duty thermal steps will establish useful temperature accuracy and response time. We will measure overshoot, steady-state error and disturbance recovery for the chosen controller. If time permits after core validation, a matched PI/on-off comparison will quantify whether PI adds useful improvement.
 
@@ -174,11 +187,11 @@ Required checks cover sensor open/short, reset, watchdog recovery and both indep
 
 ### 9. Sprint Planning
 
-We plan approximately eight hours per person per week, or 96 person-hours over four weeks. Our initial leads are Yuchen He (A) for thermal/power work and analog acquisition, Qianya Gao (B) for timers, feedback, fault handling and serial integration, and Yiran Zhu (C) for mechanics, displays/buttons and documentation. The work distribution below reflects these initial roles; we will adjust responsibilities as the design and workload develop. Each member will write firmware, contribute to integration and testing, and cross-review the implementation. We will meet the Account Manager before Nov 6 and order before Nov 16. Each sprint will include evidence for at least one hardware and one software requirement.
+We plan approximately eight hours per person per week, or 96 person-hours over four weeks. Our initial leads are Yuchen He (A) for thermal/power work and analog acquisition, Qianya Gao (B) for timers, feedback, fault handling and serial integration, and Yiran Zhu (C) for mechanics, displays/buttons and documentation. The work distribution below reflects these initial roles; we will adjust responsibilities as the design and workload develop. Each member will write firmware, contribute to integration and testing, and cross-review the implementation. We will meet the Account Manager before Nov 6 and order before Nov 16. Each sprint will include evidence for at least one hardware and one software requirement. We target electronic integration by Nov 20; the current course schedule lists the MVP demo on Nov 25, while the manual lists Nov 20. We will keep the earlier readiness target and confirm the assigned slot with the teaching team.
 
 | Milestone | Functionality Achieved | Distribution of Work |
 | --- | --- | --- |
 | Sprint #1 review Nov 13 | Weeks 1-2, Oct 26-Nov 8: sensing, displays and logs; safe dummy-load control; initial heating; early cooling feasibility review, targeted by Nov 6 if hardware is available. | A: procurement, calibration and thermal steps. B: timer/PWM, feedback and safe states. C: displays/buttons, fit mock-up and structural tray. Record sensor accuracy and power limits. |
 | Sprint #2 review Nov 20 | Weeks 3-4, Nov 9-20: integrate retained modes, test the mechanical mock-up and collect initial validation results. | A: power, liquid response and cutoff lag. B: watchdog, fault injection and timing stress. C: shell, paired trials and plots. Cross-check regulation and support tests. |
-| MVP Demo Nov 20 | One firmware image runs the agreed core electronics, thermal control, displays and buttons. Casework may still be in progress. | All demonstrate basic integration and available validation evidence. A: thermal evidence. B: control/fault behavior. C: mechanical/UI integration and repair plan. |
+| MVP Demo Nov 25 | One firmware image runs the agreed core electronics, thermal control, displays and buttons. Casework may still be in progress. | All demonstrate basic integration and available validation evidence. A: thermal evidence. B: control/fault behavior. C: mechanical/UI integration and repair plan. |
 | Final Demo Dec 4 | Complete the agreed integrated prototype and documented validation. Nov 21-Dec 3 is reserved for fixes, enclosure completion and regression; chat only if core work is complete. | All run regression, present the project and explain their contributions. Final report due Dec 7. |
