@@ -6,7 +6,7 @@
 
 | Team Member Name | Email Address       |
 |------------------|---------------------|
-| [Name 1]         | [Email 1]           |
+| [Yiran Zhu]         | [yiranzhu@engineering.upenn.edu]           |
 | [Name 2]         | [Email 2]           |
 | [Name 3]         | [Email 3]           |
 
@@ -56,9 +56,7 @@ Here, you will define any special terms, acronyms, or abbreviations you plan to 
 
 ### 7. Bill of Materials (BOM)
 
-
 ### 8. Final Demo Goals
-
 
 ### 9. Sprint Planning
 
@@ -115,6 +113,4 @@ If you’ve never made a GitHub pages website before, you can follow this webpag
 
 ### 4. Conclusion
 
-
 ## References
-
