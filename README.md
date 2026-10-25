@@ -8,9 +8,9 @@ ThermoPal Project Proposal
 
 | Team Member Name | Email Address |
 | --- | --- |
-| Yiran Zhu | annie@seas.upenn.edu |
-| Qianya Gao | qianyag@seas.upenn.edu |
-| Yuchen He | heyuchen@seas.upenn.edu |
+| Yiran Zhu | yiranzhu@engineering.upenn.edu |
+| Qianya Gao | qianyag@engineering.upenn.edu |
+| Yuchen He | heyuchen@engineering.upenn.edu |
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t04
 
