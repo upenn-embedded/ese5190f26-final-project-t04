@@ -5,7 +5,6 @@
 先做两套能继续用的电路：Yiran 搭 USB 控制板，Yuchen 搭 12 V 电源与保护线束，Qianya 同时把已有代码合成一份主程序。第一次合台只测三件事：两路真实测温、按键与双屏联动、保护链能切断负载。上一次的屏幕和按键证据直接复用。
 
 - [共享 BOM 与引脚表](https://docs.google.com/spreadsheets/d/11kOpGOFjXiqWCVX3qactPIru6UwWZ-g0PfxNl2Kbuu0/edit#gid=253149064)
-- [Google Docs 协作版](https://docs.google.com/document/d/1hjDRIotiEM2n385FF9i_U6vvwK9yjir6uJtLQBs52wQ/edit) · [GitHub 版本](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/sprint-2-build-plan.md)
 - [课程项目手册](https://docs.google.com/document/d/17jUNs98_-TAvaIJuj3ORlqEL54Mr2z-0nuQrpoW8yvw/edit) · [课程日程](https://docs.google.com/spreadsheets/d/1kTMOhlJQoHWKX41Ov7w8-TAQ5sWrGZcvn7qWxHbrTjA/edit#gid=24671963)
 
 ## 到 lab 后的前十分钟
