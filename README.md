@@ -111,7 +111,7 @@ Initial leads are Yuchen He (A), thermal/power/sensing; Qianya Gao (B), control/
 | --- | --- | --- |
 | Sprint #1, Nov 13 | Weeks 1-2: sensing, displays, dummy-load control, initial thermal tests and voice-board bring-up. | A: parts/calibration. B: timers/feedback. C: controls, fit mock-up and audio/Wi-Fi checks. Review cooling early. |
 | Sprint #2, Nov 20 | Weeks 3-4: integrate thermal and voice functions and collect validation evidence. | A: power/cutoffs. B: faults/timing/UART. C: enclosure, voice tests and paired trials. |
-| MVP, Wed Nov 25 (lab hours) | Demonstrate the core electronics and firmware. Casework may continue. | All present the working device, HRS/SRS evidence and remaining risks. [Course schedule](https://docs.google.com/spreadsheets/d/1kTMOhlJQoHWKX41Ov7w8-TAQ5sWrGZcvn7qWxHbrTjA/edit#gid=24671963&range=A48:F50) |
+| MVP, Wed Nov 25 (Friday lab schedule) | Demonstrate the core electronics and firmware. Casework may continue. | All present the working device, HRS/SRS evidence and remaining risks. [Course schedule](https://docs.google.com/spreadsheets/d/1kTMOhlJQoHWKX41Ov7w8-TAQ5sWrGZcvn7qWxHbrTjA/edit#gid=24671963&range=A48:F50) |
 | Final demo, Dec 4 | Integrated prototype and documented validation; report due Dec 7. | All run regression and present. Reserve Nov 26-Dec 3 for fixes and combined thermal/voice tests. |
 
 ## Sprint Review #1
@@ -203,7 +203,7 @@ The NTC input board and relay protection circuit are ready for the next round of
 
 ### Next week's plan
 
-**Nov 20 · Sprint Review #2.** Bring the current hardware and measurements to the review. The README submission is due at 11:59 p.m. EST. Confirm the Nov 25 MVP time slot and the power-stage parts with the Account Manager.
+**Nov 20 · Sprint Review #2.** Bring the current hardware and measurements to the review. The README submission is due at 11:59 p.m. EST. Check the power-stage parts for the next bench session.
 
 **Nov 21–24 · MVP preparation.** Prepare the power stage, USB-powered control board and sensor assembly in parallel. Combine the builds after the dummy-load cutoff and firmware safe states pass. Reserve Nov 24 for troubleshooting and rehearsal. The estimates below include about two hours per person for that block.
 
@@ -213,4 +213,4 @@ The NTC input board and relay protection circuit are ready for the next round of
 | Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, MODE/SET and both displays. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
 | Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the MVP block diagram and collect wiring photos and measurements for the demo. |
 
-**Wed Nov 25 · MVP demo.** Present the system diagram, firmware, working device and measured HRS/SRS results in up to 10 minutes, with 5 minutes for questions. If the power stage is still blocked, agree on demo scope with the Account Manager and show the working subsystems and the remaining risk. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used.
+**Wed Nov 25 · MVP demo.** The Friday lab schedule runs on Wednesday. Present the system diagram, firmware, working device and measured HRS/SRS results in up to 10 minutes, with 5 minutes for questions. Show the working subsystems and explain any remaining integration risks. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used.
