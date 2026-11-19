@@ -164,9 +164,13 @@ We brought up the two temperature inputs and the 12 V protection circuit separat
 | --- | --- |
 | ![PLATE ADC drops from 511 to 443 counts](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from 518 to 431 counts](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
 
-**Power and protection.** We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck converter. The relay initially received **9.220 V** across its coil at a 0 V command. After reseating the MOSFET, that reading fell to **0.37 mV**, and the contacts followed a **0 → 5 → 0 V** command (open → closed → open). We removed each thermostat in turn with power off. With either thermostat removed, reapplying the 5 V command left the contacts open. The first fan trial put the supply into current limit at about **0.101 A** and **4–5 V**. We will retest the fan on its own. [Bench setup and instrument readings](docs/sprint-2-power-and-protection-evidence.md).
+**Power and protection.** Yuchen assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Relay circuit](images/sprint-2/power-and-protection/08-relay-bench-schematic.png) · [Breadboard wiring guide](images/sprint-2/power-and-protection/09-breadboard-wiring-guide.png) · [Bench readings and troubleshooting](docs/sprint-2-power-and-protection-evidence.md).
 
-![Station 3 power and relay bench setup](images/sprint-2/power-and-protection/01-bench-setup-output-off.jpg)
+| Relay wiring at Station 3 | Fan branch before power-on |
+| --- | --- |
+| ![Relay bench wiring close-up](images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | ![Fan branch before power-on](images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
+
+**Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test. [Fan trial video](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4) · [Supply display](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg).
 
 **Firmware.** We added temperature processing, periodic UART logging, and fault-latch logic to the main program. The safety-test firmware leaves TEC output disabled. We still need an integrated test to measure shutdown timing and confirm actual power removal. [Temperature and safety firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
 
