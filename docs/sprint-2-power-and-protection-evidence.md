@@ -1,6 +1,6 @@
 # Sprint 2 Power and Protection Bench Tests
 
-Yuchen He · Station 3 · November 18, 2026
+ThermoPal T04 · Station 3 · November 18, 2026
 
 ## Setup
 

@@ -164,15 +164,31 @@ We brought up the two temperature inputs and the 12 V protection circuit separat
 | --- | --- |
 | ![PLATE ADC drops from 511 to 443 counts](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from 518 to 431 counts](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
 
-**Power and protection.** Yuchen assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Relay circuit](images/sprint-2/power-and-protection/08-relay-bench-schematic.png) · [Breadboard wiring guide](images/sprint-2/power-and-protection/09-breadboard-wiring-guide.png) · [Bench readings and troubleshooting](docs/sprint-2-power-and-protection-evidence.md).
+**Firmware.** We added temperature processing, periodic UART logging, and fault-latch logic to the main program. The safety-test firmware leaves TEC output disabled. We still need an integrated test to measure shutdown timing and confirm actual power removal.
+
+In the student firmware, each temperature update feeds the safety check.
+
+```c
+/* Update temperature measurements */
+temperature_update_50ms();
+
+/* Evaluate safety conditions */
+safety_update(current_mode);
+```
+
+[Original code in main.c](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/8151ed8b44cd483cfb3f4a2eaacaa029492861c0/main.c#L269-L279) · [Firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
+
+**Power and protection.** We assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Relay circuit](images/sprint-2/power-and-protection/08-relay-bench-schematic.png) · [Breadboard wiring guide](images/sprint-2/power-and-protection/09-breadboard-wiring-guide.png) · [Bench readings and troubleshooting](docs/sprint-2-power-and-protection-evidence.md).
 
 | Relay wiring at Station 3 | Fan branch before power-on |
 | --- | --- |
 | ![Relay bench wiring close-up](images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | ![Fan branch before power-on](images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
 
-**Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test. [Fan trial video](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4) · [Supply display](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg).
+**Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test. [Fan trial video](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
 
-**Firmware.** We added temperature processing, periodic UART logging, and fault-latch logic to the main program. The safety-test firmware leaves TEC output disabled. We still need an integrated test to measure shutdown timing and confirm actual power removal. [Temperature and safety firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
+| Fused bus · 12.010 V DC | Fan trial · supply in current limit |
+| --- | --- |
+| ![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | ![Fan trial supply display in CC at about 0.101 A](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
 
 ### Current state of project
 
@@ -185,10 +201,15 @@ The NTC input board and relay protection circuit are ready for the next round of
 
 ### Next week's plan
 
+Prepare the integrated MVP demo. The course schedule lists Nov 25 and the manual lists Nov 20. Confirm T04's slot with the Account Manager and have the current build and evidence ready on Nov 20. The estimates below are per person and include about two hours for rehearsal and troubleshooting.
+
 | Task | Lead | Estimate | Done when |
 | --- | --- | --- | --- |
-| Finish power and protection bench tests. | Yuchen He | 2 h | The fan runs at 12 V with measured current, the buck output is checked under load, and a dummy-load capture shows drive removal when each thermostat path opens. |
-| Integrate sensing, controls and fault handling. | Qianya Gao | 3 h | One student build logs sampling and update timings under display load. Save the build ID and raw log, then measure the response to an injected fault with a dummy load. |
-| Check reference temperatures and display response. | Yiran Zhu | 2 h | Record reference and NTC readings for both channels and timestamp repeated status updates against the 250 ms target. Photograph the wiring before it is moved. |
+| Protected power and thermal bring-up | Yuchen He | 8–10 h | Confirm the H-bridge and rated dummy load. Record the fan at 12 V, loaded buck output and actual load cutoff through each thermostat path. After the protection checks pass, run a dry, low-power warming and hold trial with the mounted fan and sensors. |
+| Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, MODE/SET and both displays. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
+| Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Collect matched wiring photos and measurements, update the block diagram and prepare the MVP README/PDF with the team. |
 
-If the H-bridge is still unavailable, we will check the relay on a rated dummy load and bring the remaining cutoff and timing results to our Account Manager. We will start a TEC trial after the protected output and fan pass their bench checks.
+- **Nov 20** — Bring the existing demo and evidence to Sprint Review #2. Confirm the MVP slot, power-stage parts and any scope changes with the Account Manager.
+- **Nov 21–22** — In parallel, check the protected power path on a rated dummy load, integrate the USB-powered control board, and fit the sensors and thermal assembly.
+- **Nov 23** — Combine the builds after dummy-load cutoff and safe firmware states are demonstrated. Run the first dry warming/hold trial. If the H-bridge is unavailable, show the protected dummy-load and UI demos separately and bring the blocker and proposed scope to the Account Manager.
+- **Nov 24–25** — Reserve one rehearsal and a troubleshooting block. Rehearse the block diagram, firmware, live demo and HRS/SRS evidence in 10 minutes, then leave 5 minutes for questions. Bring the remaining risk, next test and request for help. Update the MVP README and submit its PDF to Gradescope. Include a slide link if slides are used.
