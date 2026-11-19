@@ -111,8 +111,8 @@ Initial leads are Yuchen He (A), thermal/power/sensing; Qianya Gao (B), control/
 | --- | --- | --- |
 | Sprint #1, Nov 13 | Weeks 1-2: sensing, displays, dummy-load control, initial thermal tests and voice-board bring-up. | A: parts/calibration. B: timers/feedback. C: controls, fit mock-up and audio/Wi-Fi checks. Review cooling early. |
 | Sprint #2, Nov 20 | Weeks 3-4: integrate thermal and voice functions and collect validation evidence. | A: power/cutoffs. B: faults/timing/UART. C: enclosure, voice tests and paired trials. |
-| MVP, Nov 20 (lab hours) | Demonstrate the core electronics and firmware. Casework may continue. | All present the working device, HRS/SRS evidence and remaining risks. |
-| Final demo, Dec 4 | Integrated prototype and documented validation; report due Dec 7. | All run regression and present. Reserve Nov 21-Dec 3 for fixes and combined thermal/voice tests. |
+| MVP, Wed Nov 25 (lab hours) | Demonstrate the core electronics and firmware. Casework may continue. | All present the working device, HRS/SRS evidence and remaining risks. [Course schedule](https://docs.google.com/spreadsheets/d/1kTMOhlJQoHWKX41Ov7w8-TAQ5sWrGZcvn7qWxHbrTjA/edit#gid=24671963&range=A48:F50) |
+| Final demo, Dec 4 | Integrated prototype and documented validation; report due Dec 7. | All run regression and present. Reserve Nov 26-Dec 3 for fixes and combined thermal/voice tests. |
 
 ## Sprint Review #1
 
@@ -190,6 +190,8 @@ safety_update(current_mode);
 | --- | --- |
 | ![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | ![Fan trial supply display in CC at about 0.101 A](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
 
+**Voice power budget.** The Sprint 1 feedback asked for the voice board and speaker power calculations. As a sizing example, 3 W delivered to the speaker at an assumed 80% amplifier efficiency draws 3.75 W, or 0.75 A from a nominal 5 V rail. That amplifier load shares the 5 V branch with the ESP32-S3, Wi-Fi, microphones and LEDs. For supply sizing, we reserve the full buck capacity (5.25 V × 3 A = 15.75 W), including the amplifier. At 75% assumed buck efficiency this is 21 W, or 1.75 A from 12 V. Combined with the existing 40.95 W TEC allowance and 10 W for the other loads, the average budget is 71.95 W against the 80 W adapter. We will verify the speaker rating and measure the branch at idle, during Wi-Fi connect and during loud playback, then check the rail voltage with the TEC active. [Voice board documentation](https://docs.waveshare.com/ESP32-S3-AUDIO-Board) · [5 V buck specifications](https://www.adafruit.com/product/1385).
+
 ### Current state of project
 
 The NTC input board and relay protection circuit are ready for the next round of bench integration. The H-bridge and an appropriate dummy load are needed for the next power test, and the controller remains on USB while we check the 5 V supply under load. Heating, cooling, and voice are still outside this tested setup.
@@ -201,12 +203,14 @@ The NTC input board and relay protection circuit are ready for the next round of
 
 ### Next week's plan
 
-**Nov 20 · Sprint Review #2 and MVP.** The MVP is during lab hours. Confirm T04's lab slot with the Account Manager. Before the demo, rehearse the system diagram, firmware, live demo and measured HRS/SRS results. Allow up to 10 minutes to present and 5 minutes for questions. If the power stage is still blocked, show the working subsystems, explain the blocker and confirm the demo scope with the Account Manager. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used. Sprint Review #2 is due at 11:59 p.m. EST.
+**Nov 20 · Sprint Review #2.** Bring the current hardware and measurements to the review. The README submission is due at 11:59 p.m. EST. Confirm the Nov 25 MVP time slot and the power-stage parts with the Account Manager.
 
-The estimates below cover the follow-up work after Nov 20 and include about two hours per person for troubleshooting and retesting. Complete the dummy-load checks and confirm the firmware's safe states before connecting the TEC.
+**Nov 21–24 · MVP preparation.** Prepare the power stage, USB-powered control board and sensor assembly in parallel. Combine the builds after the dummy-load cutoff and firmware safe states pass. Reserve Nov 24 for troubleshooting and rehearsal. The estimates below include about two hours per person for that block.
 
 | Task | Lead | Estimate | Done when |
 | --- | --- | --- | --- |
-| Protected power and thermal bring-up | Yuchen He | 8–10 h | Confirm the H-bridge and rated dummy load. Record the fan at 12 V, loaded buck output and actual load cutoff through each thermostat path. After the protection checks pass, run a dry, low-power warming and hold trial with the mounted fan and sensors. |
+| Protected power and thermal bring-up | Yuchen He | 8–10 h | Confirm the H-bridge and rated dummy load. Record the fan at 12 V, loaded buck output and actual load cutoff through each thermostat path. When the voice board is available, log the audio branch voltage and current during playback. After the protection checks pass, run a dry, low-power warming and hold trial with the mounted fan and sensors. |
 | Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, MODE/SET and both displays. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
-| Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the block diagram and collect wiring photos and measurements for the final demonstration. |
+| Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the MVP block diagram and collect wiring photos and measurements for the demo. |
+
+**Wed Nov 25 · MVP demo.** Present the system diagram, firmware, working device and measured HRS/SRS results in up to 10 minutes, with 5 minutes for questions. If the power stage is still blocked, agree on demo scope with the Account Manager and show the working subsystems and the remaining risk. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used.
