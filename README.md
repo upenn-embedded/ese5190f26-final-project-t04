@@ -111,7 +111,7 @@ Initial leads are Yuchen He (A), thermal/power/sensing; Qianya Gao (B), control/
 | --- | --- | --- |
 | Sprint #1, Nov 13 | Weeks 1-2: sensing, displays, dummy-load control, initial thermal tests and voice-board bring-up. | A: parts/calibration. B: timers/feedback. C: controls, fit mock-up and audio/Wi-Fi checks. Review cooling early. |
 | Sprint #2, Nov 20 | Weeks 3-4: integrate thermal and voice functions and collect validation evidence. | A: power/cutoffs. B: faults/timing/UART. C: enclosure, voice tests and paired trials. |
-| MVP, Nov 25 | ATmega firmware integrates thermal control and displays; the UART voice link works. Casework may continue. | All demonstrate progress, evidence and repair priorities. Keep Nov 20 as the earlier internal readiness target. |
+| MVP, Nov 20 (lab hours) | Demonstrate the core electronics and firmware. Casework may continue. | All present the working device, HRS/SRS evidence and remaining risks. |
 | Final demo, Dec 4 | Integrated prototype and documented validation; report due Dec 7. | All run regression and present. Reserve Nov 21-Dec 3 for fixes and combined thermal/voice tests. |
 
 ## Sprint Review #1
@@ -201,15 +201,12 @@ The NTC input board and relay protection circuit are ready for the next round of
 
 ### Next week's plan
 
-Prepare the integrated MVP demo. The course schedule lists Nov 25 and the manual lists Nov 20. Confirm T04's slot with the Account Manager and have the current build and evidence ready on Nov 20. The estimates below are per person and include about two hours for rehearsal and troubleshooting.
+**Nov 20 · Sprint Review #2 and MVP.** The MVP is during lab hours. Confirm T04's lab slot with the Account Manager. Before the demo, rehearse the system diagram, firmware, live demo and measured HRS/SRS results. Allow up to 10 minutes to present and 5 minutes for questions. If the power stage is still blocked, show the working subsystems, explain the blocker and confirm the demo scope with the Account Manager. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used. Sprint Review #2 is due at 11:59 p.m. EST.
+
+The estimates below cover the follow-up work after Nov 20 and include about two hours per person for troubleshooting and retesting. Complete the dummy-load checks and confirm the firmware's safe states before connecting the TEC.
 
 | Task | Lead | Estimate | Done when |
 | --- | --- | --- | --- |
 | Protected power and thermal bring-up | Yuchen He | 8–10 h | Confirm the H-bridge and rated dummy load. Record the fan at 12 V, loaded buck output and actual load cutoff through each thermostat path. After the protection checks pass, run a dry, low-power warming and hold trial with the mounted fan and sensors. |
 | Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, MODE/SET and both displays. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
-| Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Collect matched wiring photos and measurements, update the block diagram and prepare the MVP README/PDF with the team. |
-
-- **Nov 20** — Bring the existing demo and evidence to Sprint Review #2. Confirm the MVP slot, power-stage parts and any scope changes with the Account Manager.
-- **Nov 21–22** — In parallel, check the protected power path on a rated dummy load, integrate the USB-powered control board, and fit the sensors and thermal assembly.
-- **Nov 23** — Combine the builds after dummy-load cutoff and safe firmware states are demonstrated. Run the first dry warming/hold trial. If the H-bridge is unavailable, show the protected dummy-load and UI demos separately and bring the blocker and proposed scope to the Account Manager.
-- **Nov 24–25** — Reserve one rehearsal and a troubleshooting block. Rehearse the block diagram, firmware, live demo and HRS/SRS evidence in 10 minutes, then leave 5 minutes for questions. Bring the remaining risk, next test and request for help. Update the MVP README and submit its PDF to Gradescope. Include a slide link if slides are used.
+| Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the block diagram and collect wiring photos and measurements for the final demonstration. |
