@@ -1,3 +1,9 @@
+/* 
+ * File:   app_config.h
+ * Author: gaoqi
+ *
+ * Created on November 18, 2026, 6:37 PM
+ */
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
@@ -26,3 +32,4 @@
 #define TEC_REVERSE_MAX_CENTI_C   4000
 
 #endif /* APP_CONFIG_H */
+

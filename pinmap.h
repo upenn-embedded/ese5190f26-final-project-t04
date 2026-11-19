@@ -1,3 +1,10 @@
+/* 
+ * File:   pinmap.h
+ * Author: gaoqi
+ *
+ * Created on November 18, 2026, 6:17 PM
+ */
+
 #ifndef PINMAP_H
 #define PINMAP_H
 

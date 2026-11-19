@@ -1,3 +1,9 @@
+/* 
+ * File:   ntc_calibration.h
+ * Author: gaoqi
+ *
+ * Created on November 18, 2026, 6:40 PM
+ */
 #ifndef NTC_CALIBRATION_H
 #define NTC_CALIBRATION_H
 
@@ -32,3 +38,5 @@
                                        : NTC_NOMINAL_DIVIDER_OHMS)
 
 #endif /* NTC_CALIBRATION_H */
+
+

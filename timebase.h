@@ -1,3 +1,10 @@
+/* 
+ * File:   timebase.h
+ * Author: gaoqi
+ *
+ * Created on November 18, 2026, 6:56 PM
+ */
+
 #ifndef TIMEBASE_H
 #define TIMEBASE_H
 
@@ -10,3 +17,4 @@ void timebase_init(void);
 uint32_t timebase_millis(void);
 
 #endif /* TIMEBASE_H */
+
