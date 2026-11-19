@@ -178,17 +178,21 @@ safety_update(current_mode);
 
 [Original code in main.c](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/8151ed8b44cd483cfb3f4a2eaacaa029492861c0/main.c#L269-L279) · [Firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
 
-**Power and protection.** We assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Relay circuit](images/sprint-2/power-and-protection/08-relay-bench-schematic.png) · [Breadboard wiring guide](images/sprint-2/power-and-protection/09-breadboard-wiring-guide.png) · [Bench readings and troubleshooting](docs/sprint-2-power-and-protection-evidence.md).
+**Power and protection.** We assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Bench readings and troubleshooting](docs/sprint-2-power-and-protection-evidence.md).
+
+![Relay protection bench schematic with two normally closed thermostats, MOSFET driver and isolated contact measurement](images/sprint-2/power-and-protection/relay-bench-test.png)
+
+*Relay bench test.* TH1 and TH2 are normally closed thermostats, and D1 is the flyback diode. The meter measured continuity across the isolated K1 contact without a load.
 
 | Relay wiring at Station 3 | Fan branch before power-on |
 | --- | --- |
-| ![Relay bench wiring close-up](images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | ![Fan branch before power-on](images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
+| [![Relay bench wiring close-up](images/sprint-2/power-and-protection/relay-wiring-crop.jpg)](images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | [![Fan branch before power-on](images/sprint-2/power-and-protection/fan-wiring-crop.jpg)](images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
 
 **Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test. [Fan trial video](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
 
 | Fused bus · 12.010 V DC | Fan trial · supply in current limit |
 | --- | --- |
-| ![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | ![Fan trial supply display in CC at about 0.101 A](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
+| [![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/fused-bus-display-crop.jpg)](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | [![Watch the fan trial. The supply display shows current limit at about 0.101 A.](images/sprint-2/power-and-protection/fan-current-limit-display-crop.jpg)](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4) |
 
 **Voice power budget.** The Sprint 1 feedback asked for the voice board and speaker power calculations. As a sizing example, 3 W delivered to the speaker at an assumed 80% amplifier efficiency draws 3.75 W, or 0.75 A from a nominal 5 V rail. That amplifier load shares the 5 V branch with the ESP32-S3, Wi-Fi, microphones and LEDs. For supply sizing, we reserve the full buck capacity (5.25 V × 3 A = 15.75 W), including the amplifier. At 75% assumed buck efficiency this is 21 W, or 1.75 A from 12 V. Combined with the existing 40.95 W TEC allowance and 10 W for the other loads, the average budget is 71.95 W against the 80 W adapter. We will verify the speaker rating and measure the branch at idle, during Wi-Fi connect and during loud playback, then check the rail voltage with the TEC active. [Voice board documentation](https://docs.waveshare.com/ESP32-S3-AUDIO-Board) · [5 V buck specifications](https://www.adafruit.com/product/1385).
 

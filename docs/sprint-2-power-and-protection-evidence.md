@@ -6,7 +6,7 @@ ThermoPal T04 · Station 3 · November 18, 2026
 
 - [Station 3 overview](../images/sprint-2/power-and-protection/01-bench-setup-output-off.jpg) shows the instruments, breadboard and wiring with supply output off.
 - [Relay wiring close-up](../images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) and [fan branch before power-on](../images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) show the physical setup at two stages of the bench work.
-- [Unloaded relay test schematic](../images/sprint-2/power-and-protection/08-relay-bench-schematic.png) shows the two thermostat switches in series with the coil, the MOSFET driver and the meter on the isolated contacts. The [breadboard wiring guide](../images/sprint-2/power-and-protection/09-breadboard-wiring-guide.png) shows sample hole locations and the intended fused-bus branches for the relay, buck and fan. The diagrams document the test configuration and planned routing. The photos document the physical build.
+- The [relay bench schematic](../images/sprint-2/power-and-protection/relay-bench-test.png) shows the tested coil circuit and the separate continuity measurement on K1 pins 3 and 4. TH1 and TH2 are in series with the coil, and the flyback diode cathode connects to the positive coil terminal. [Omron relay terminal diagram](https://components.omron.com/us-en/system/files/2025-01/datasheet_pdf/J117-E1.pdf) · [Infineon MOSFET pinout](https://www.infineon.com/part/IRLB8721).
 
 ## Results
 
