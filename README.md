@@ -188,11 +188,15 @@ safety_update(current_mode);
 | --- | --- |
 | [![Relay bench wiring close-up](images/sprint-2/power-and-protection/relay-wiring-crop.jpg)](images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | [![Fan branch before power-on](images/sprint-2/power-and-protection/fan-wiring-crop.jpg)](images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
 
-**Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test. [Fan trial video](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
+**Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test.
+
+![Fan trial preview showing the fan assembly followed by the bench power supply](images/sprint-2/power-and-protection/fan-trial-preview.gif)
+
+[View the full fan trial video on GitHub](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
 
 | Fused bus · 12.010 V DC | Fan trial · supply in current limit |
 | --- | --- |
-| [![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/fused-bus-display-crop.jpg)](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | [![Watch the fan trial. The supply display shows current limit at about 0.101 A.](images/sprint-2/power-and-protection/fan-current-limit-display-crop.jpg)](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4) |
+| [![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/fused-bus-display-crop.jpg)](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | [![Fan trial supply display in current limit at about 0.101 A](images/sprint-2/power-and-protection/fan-current-limit-display-crop.jpg)](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
 
 **Voice power budget.** The Sprint 1 feedback asked for the voice board and speaker power calculations. As a sizing example, 3 W delivered to the speaker at an assumed 80% amplifier efficiency draws 3.75 W, or 0.75 A from a nominal 5 V rail. That amplifier load shares the 5 V branch with the ESP32-S3, Wi-Fi, microphones and LEDs. For supply sizing, we reserve the full buck capacity (5.25 V × 3 A = 15.75 W), including the amplifier. At 75% assumed buck efficiency this is 21 W, or 1.75 A from 12 V. Combined with the existing 40.95 W TEC allowance and 10 W for the other loads, the average budget is 71.95 W against the 80 W adapter. We will verify the speaker rating and measure the branch at idle, during Wi-Fi connect and during loud playback, then check the rail voltage with the TEC active. [Voice board documentation](https://docs.waveshare.com/ESP32-S3-AUDIO-Board) · [5 V buck specifications](https://www.adafruit.com/product/1385).
 
