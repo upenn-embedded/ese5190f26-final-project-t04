@@ -158,6 +158,8 @@ If thermal parts are still delayed, we will use lab parts for ADC and dummy-load
 
 We wired two NTC divider/filter circuits to the ATmega328PB Xplained Mini: PLATE on PC0/ADC0 and FIN on PC1/ADC1. Both were tested over the board's USB virtual COM port; the temperature-test startup screen reports control disabled. The standalone Part 1 test reports each channel's ADC reading, startup baseline and change from baseline. These tests check whether the two sensor paths respond independently; they do not yet calibrate temperature or exercise the TEC controller.
 
+![Breadboarded NTC divider and filter circuits connected to the ATmega328PB Xplained Mini](images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg)
+
 The raw ADC captures show the intended response when only one thermistor bead is warmed at a time. In the PLATE trial, PLATE fell from its baseline of 511 to 443 (`delta=-68`) while FIN stayed near its baseline of 518 (`delta=+2` to `+3`). In the FIN trial, FIN fell from 518 to 431 (`delta=-87`) while PLATE stayed near 511–514. The opposite channel staying nearly steady in these captures is evidence that the two inputs can respond independently in this setup. The screenshots are selected excerpts, not a continuous log or a repeatability study.
 
 | PLATE bead warmed; FIN nearly steady | FIN bead warmed; PLATE nearly steady |
