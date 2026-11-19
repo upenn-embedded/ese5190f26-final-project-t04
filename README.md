@@ -152,35 +152,39 @@ Our proposal schedule put sensor, power-stage, thermal and voice bring-up in Spr
 
 If thermal parts are still delayed, we will use lab parts for ADC and dummy-load PWM tests. Closed-loop thermal trials depend on passing the sensing and power-path checks.
 
-## Sprint Review #2 — NTC bring-up (in progress)
+## Sprint Review #2
 
-### Work completed as of November 18, 2026
+### Last week's progress
 
-We wired two NTC divider/filter circuits to the ATmega328PB Xplained Mini: PLATE on PC0/ADC0 and FIN on PC1/ADC1. Both were tested over the board's USB virtual COM port; the temperature-test startup screen reports control disabled. The standalone Part 1 test reports each channel's ADC reading, startup baseline and change from baseline. These tests check whether the two sensor paths respond independently; they do not yet calibrate temperature or exercise the TEC controller.
+We brought up the two temperature inputs and the 12 V protection circuit separately. Splitting the work let us check the sensors and trace a relay fault without powering the TEC.
 
-![Breadboarded NTC divider and filter circuits connected to the ATmega328PB Xplained Mini](images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg)
+**Temperature sensing.** We warmed one NTC at a time on the USB-powered ATmega328PB. The plate channel (PC0/ADC0) fell from **511 to 443 counts** while the fin channel stayed near **520–521**. When we warmed the fin sensor (PC1/ADC1), it fell from **518 to 431 counts** while the plate channel stayed near **511–514** at the low point. A separate run reported room-temperature estimates near **24 °C**. These tests establish channel identity and response direction. Calibration against a reference thermometer and sampling-rate measurements are still open. [Wiring photo](images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg) · [Raw ADC test code](temperature_test_main.c) · [Startup](images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) · [FIN warming](images/sprint-2/231865377decaf727a4d8225b1023ff7.png) · [FIN peak](images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) · [PLATE warming](images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png).
 
-The raw ADC captures show the intended response when only one thermistor bead is warmed at a time. In the PLATE trial, PLATE fell from its baseline of 511 to 443 (`delta=-68`) while FIN stayed near its baseline of 518 (`delta=+2` to `+3`). In the FIN trial, FIN fell from 518 to 431 (`delta=-87`) while PLATE stayed near 511–514. The opposite channel staying nearly steady in these captures is evidence that the two inputs can respond independently in this setup. The screenshots are selected excerpts, not a continuous log or a repeatability study.
-
-| PLATE bead warmed; FIN nearly steady | FIN bead warmed; PLATE nearly steady |
+| PLATE sensor warmed | FIN sensor warmed |
 | --- | --- |
-| ![PLATE ADC drops from its 511 baseline toward 443 while FIN stays near 520](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from its 518 baseline toward 431 while PLATE stays near 511 to 514](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
+| ![PLATE ADC drops from 511 to 443 counts](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from 518 to 431 counts](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
 
-A separate NTC test display also reported estimated plate and fin temperatures alongside ADC0/ADC1 and `STATUS=OK`. The first capture shows a stable room-temperature readout around PLATE 24.34 °C / FIN 24.08 °C. Later captures show FIN rising from about 23.73 °C to 31.56 °C while PLATE remained near 23.99 °C, then PLATE rising to about 32.22 °C as FIN cooled. These are firmware-reported values. We have not compared them with an independent thermometer, so the screenshots demonstrate response direction and channel identity, not ±1 °C accuracy. The startup banner says `SAMPLING: 200 Hz`, but the rate has not yet been verified with timestamps or an instrument.
+**Power and protection.** We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck converter. The relay initially received **9.220 V** across its coil at a 0 V command. After reseating the MOSFET, that reading fell to **0.37 mV**, and the contacts followed a **0 → 5 → 0 V** command (open → closed → open). We removed each thermostat in turn with power off. With either thermostat removed, reapplying the 5 V command left the contacts open. The first fan trial put the supply into current limit at about **0.101 A** and **4–5 V**. We will retest the fan on its own. [Bench setup and instrument readings](docs/sprint-2-power-and-protection-evidence.md).
 
-| Startup and steady readings | Initial FIN response |
-| --- | --- |
-| ![NTC test startup banner and stable ADC and reported temperature readings](images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) | ![NTC test startup with FIN ADC decreasing as its reported temperature rises](images/sprint-2/231865377decaf727a4d8225b1023ff7.png) |
+![Station 3 power and relay bench setup](images/sprint-2/power-and-protection/01-bench-setup-output-off.jpg)
 
-| Continued FIN warming and start of PLATE response | Continued PLATE warming |
-| --- | --- |
-| ![FIN reported temperature reaches about 31.56 C before PLATE starts rising](images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) | ![PLATE reported temperature reaches about 32.22 C as FIN cools](images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png) |
+**Firmware.** We added temperature processing, periodic UART logging, and fault-latch logic to the main program. The safety-test firmware leaves TEC output disabled. We still need an integrated test to measure shutdown timing and confirm actual power removal. [Temperature and safety firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
 
-### Requirement status and next checks
+### Current state of project
 
-| Requirement | Evidence so far | Remaining verification |
+The NTC input board and relay protection circuit are ready for the next round of bench integration. The H-bridge and an appropriate dummy load are needed for the next power test, and the controller remains on USB while we check the 5 V supply under load. Heating, cooling, and voice are still outside this tested setup.
+
+| Requirement | Result this sprint | Remaining check |
 | --- | --- | --- |
-| SRS-01 — two NTC inputs | Both ADC channels produced plausible readings and showed separate warming responses in the captures above. | Use known resistances and an independent temperature probe for calibration; save raw logs and measure sampling/control timing under display and UART load. |
-| HRS-01 — integrated inputs, outputs and serial peripheral | The two analog inputs and USB serial reporting work in this isolated sensor test. | Demonstrate sensors, buttons, TEC drive, TFT and OLED together in one firmware image. |
+| SRS-01 · temperature sampling | Both ADC channels respond independently. | Verify 200 Hz sampling per channel, 20 Hz updates and timing variation under load. Check timing variation against 10% and calibrated readings against ±1 °C. |
+| HRS-05 · independent thermal cutoffs | Either open thermostat path prevented the unloaded relay from closing. | Measure live cutoff and actual power removal under load. Verify the 55 °C software cutoff, each thermostat at 60 ± 5 °C, and post-trip peak below 75 °C. |
 
-The next integration step is to bring these sensor readings into the student-written main firmware with buttons and both displays, then verify the protected 12 V path on a dummy load before a TEC trial. Sensor readings alone do not establish warm-plate regulation, cooling performance, fault shutdown or hardware cutoff operation. We will record the power conditions, firmware commit, reference measurements and any failed trials when those tests run.
+### Next week's plan
+
+| Task | Lead | Estimate | Done when |
+| --- | --- | --- | --- |
+| Finish power and protection bench tests. | Yuchen He | 2 h | The fan runs at 12 V with measured current, the buck output is checked under load, and a dummy-load capture shows drive removal when each thermostat path opens. |
+| Integrate sensing, controls and fault handling. | Qianya Gao | 3 h | One student build logs sampling and update timings under display load. Save the build ID and raw log, then measure the response to an injected fault with a dummy load. |
+| Check reference temperatures and display response. | Yiran Zhu | 2 h | Record reference and NTC readings for both channels and timestamp repeated status updates against the 250 ms target. Photograph the wiring before it is moved. |
+
+If the H-bridge is still unavailable, we will check the relay on a rated dummy load and bring the remaining cutoff and timing results to our Account Manager. We will start a TEC trial after the protected output and fan pass their bench checks.
