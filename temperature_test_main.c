@@ -6,23 +6,6 @@
  * Clock: 16 MHz
  * Compiler: XC8 v3.10
  *
- * Current stage:
- * - UART debugging
- * - Timer2 1 ms timebase
- * - Dual NTC temperature measurement
- *
- * TEC power control is NOT enabled.
- */
-
-
-/*
- * ThermoPal - main.c
- * ESE 5190 Final Project
- *
- * MCU: ATmega328PB
- * Clock: 16 MHz
- * Compiler: XC8 v3.10
- *
  * Hardware:
  * PLATE NTC -> PC0 / ADC0
  * FIN NTC   -> PC1 / ADC1
