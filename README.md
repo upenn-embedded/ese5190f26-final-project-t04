@@ -12,6 +12,8 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t04
 
+**Review materials** · [Sprint Review #1](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-1) · [Sprint Review #2](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-2) · [Test evidence and videos](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/README.md)
+
 ## Final Project Proposal
 
 ### 1. Abstract
@@ -120,7 +122,7 @@ Initial leads are Yuchen He (A), thermal/power/sensing; Qianya Gao (B), control/
 
 This sprint focused on the display and local controls using the course kit.
 
-The TFT cycles through HEATING, HOLD and FAULT, showing the mode, target, fault text and an expression for each state. The temperatures (38, 55 and 75 C) are scripted test values. This test covers the state-dependent display content in SRS-04. [Display test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/ae4a42a8543aa2614f347155770d50bcfafd8471/testLCD.c) · [Demo video](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/ae4a42a8543aa2614f347155770d50bcfafd8471/c24caee51553ca6d6b24de07fd69d510.mp4).
+The TFT cycles through HEATING, HOLD and FAULT, showing the mode, target, fault text and an expression for each state. The temperatures (38, 55 and 75 C) are scripted test values. This test covers the state-dependent display content in SRS-04. [Display test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/ae4a42a8543aa2614f347155770d50bcfafd8471/testLCD.c) · [Demo video](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/sprint-1/lcd-demo.mp4).
 
 ![HEATING, HOLD and FAULT on the TFT using simulated temperatures](images/sprint-1/display-states.png)
 
@@ -158,7 +160,7 @@ If thermal parts are still delayed, we will use lab parts for ADC and dummy-load
 
 We brought up the two temperature inputs and the 12 V protection circuit separately. Splitting the work let us check the sensors and trace a relay fault without powering the TEC.
 
-**Temperature sensing.** We warmed one NTC at a time on the USB-powered ATmega328PB. The plate channel (PC0/ADC0) fell from **511 to 443 counts** while the fin channel stayed near **520–521**. When we warmed the fin sensor (PC1/ADC1), it fell from **518 to 431 counts** while the plate channel stayed near **511–514** at the low point. A separate run reported room-temperature estimates near **24 °C**. These tests establish channel identity and response direction. Calibration against a reference thermometer and sampling-rate measurements are still open. [Wiring photo](images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg) · [Raw ADC test code](temperature_test_main.c) · [Startup](images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) · [FIN warming](images/sprint-2/231865377decaf727a4d8225b1023ff7.png) · [FIN peak](images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) · [PLATE warming](images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png).
+**Temperature sensing.** We warmed one NTC at a time on the USB-powered ATmega328PB. The plate channel (PC0/ADC0) fell from **511 to 443 counts** while the fin channel stayed near **520–521**. When we warmed the fin sensor (PC1/ADC1), it fell from **518 to 431 counts** while the plate channel stayed near **511–514** at the low point. A separate run reported room-temperature estimates near **24 °C**. These tests establish channel identity and response direction. Calibration against a reference thermometer and sampling-rate measurements are still open. [Wiring photo](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg) · [Raw ADC test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/temperature_test_main.c) · [Startup](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) · [FIN warming](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/231865377decaf727a4d8225b1023ff7.png) · [FIN peak](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) · [PLATE warming](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png).
 
 | PLATE sensor warmed | FIN sensor warmed |
 | --- | --- |
@@ -178,7 +180,7 @@ safety_update(current_mode);
 
 [Original code in main.c](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/8151ed8b44cd483cfb3f4a2eaacaa029492861c0/main.c#L269-L279) · [Firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
 
-**Power and protection.** We assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Bench readings and troubleshooting](docs/sprint-2-power-and-protection-evidence.md).
+**Power and protection.** We assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Bench readings and troubleshooting](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/sprint-2-power-and-protection-evidence.md).
 
 ![Relay protection bench schematic with two normally closed thermostats, MOSFET driver and isolated contact measurement](images/sprint-2/power-and-protection/relay-bench-test.png)
 
@@ -186,17 +188,17 @@ safety_update(current_mode);
 
 | Relay wiring at Station 3 | Fan branch before power-on |
 | --- | --- |
-| [![Relay bench wiring close-up](images/sprint-2/power-and-protection/relay-wiring-crop.jpg)](images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | [![Fan branch before power-on](images/sprint-2/power-and-protection/fan-wiring-crop.jpg)](images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
+| [![Relay bench wiring close-up](images/sprint-2/power-and-protection/relay-wiring-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | [![Fan branch before power-on](images/sprint-2/power-and-protection/fan-wiring-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
 
 **Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test.
 
 ![Fan trial preview showing the fan assembly followed by the bench power supply](images/sprint-2/power-and-protection/fan-trial-preview.gif)
 
-[View the full fan trial video on GitHub](images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
+[View the full fan trial video on GitHub](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
 
 | Fused bus · 12.010 V DC | Fan trial · supply in current limit |
 | --- | --- |
-| [![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/fused-bus-display-crop.jpg)](images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | [![Fan trial supply display in current limit at about 0.101 A](images/sprint-2/power-and-protection/fan-current-limit-display-crop.jpg)](images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
+| [![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/fused-bus-display-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | [![Fan trial supply display in current limit at about 0.101 A](images/sprint-2/power-and-protection/fan-current-limit-display-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
 
 **Voice power budget.** The Sprint 1 feedback asked for the voice board and speaker power calculations. As a sizing example, 3 W delivered to the speaker at an assumed 80% amplifier efficiency draws 3.75 W, or 0.75 A from a nominal 5 V rail. That amplifier load shares the 5 V branch with the ESP32-S3, Wi-Fi, microphones and LEDs. For supply sizing, we reserve the full buck capacity (5.25 V × 3 A = 15.75 W), including the amplifier. At 75% assumed buck efficiency this is 21 W, or 1.75 A from 12 V. Combined with the existing 40.95 W TEC allowance and 10 W for the other loads, the average budget is 71.95 W against the 80 W adapter. We will verify the speaker rating and measure the branch at idle, during Wi-Fi connect and during loud playback, then check the rail voltage with the TEC active. [Voice board documentation](https://docs.waveshare.com/ESP32-S3-AUDIO-Board) · [5 V buck specifications](https://www.adafruit.com/product/1385).
 
