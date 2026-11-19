@@ -151,3 +151,34 @@ Our proposal schedule put sensor, power-stage, thermal and voice bring-up in Spr
 | Resolve the voice approach and start a fit mock-up. | Yiran Zhu | 3 h | Staff's decision is recorded. If approved and available, the audio board gets a power/mic/speaker check; a mock-up checks component clearances. |
 
 If thermal parts are still delayed, we will use lab parts for ADC and dummy-load PWM tests. Closed-loop thermal trials depend on passing the sensing and power-path checks.
+
+## Sprint Review #2 — NTC bring-up (in progress)
+
+### Work completed as of November 18, 2026
+
+We wired two NTC divider/filter circuits to the ATmega328PB Xplained Mini: PLATE on PC0/ADC0 and FIN on PC1/ADC1. Both were tested over the board's USB virtual COM port; the temperature-test startup screen reports control disabled. The standalone Part 1 test reports each channel's ADC reading, startup baseline and change from baseline. These tests check whether the two sensor paths respond independently; they do not yet calibrate temperature or exercise the TEC controller.
+
+The raw ADC captures show the intended response when only one thermistor bead is warmed at a time. In the PLATE trial, PLATE fell from its baseline of 511 to 443 (`delta=-68`) while FIN stayed near its baseline of 518 (`delta=+2` to `+3`). In the FIN trial, FIN fell from 518 to 431 (`delta=-87`) while PLATE stayed near 511–514. The opposite channel staying nearly steady in these captures is evidence that the two inputs can respond independently in this setup. The screenshots are selected excerpts, not a continuous log or a repeatability study.
+
+| PLATE bead warmed; FIN nearly steady | FIN bead warmed; PLATE nearly steady |
+| --- | --- |
+| ![PLATE ADC drops from its 511 baseline toward 443 while FIN stays near 520](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from its 518 baseline toward 431 while PLATE stays near 511 to 514](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
+
+A separate NTC test display also reported estimated plate and fin temperatures alongside ADC0/ADC1 and `STATUS=OK`. The first capture shows a stable room-temperature readout around PLATE 24.34 °C / FIN 24.08 °C. Later captures show FIN rising from about 23.73 °C to 31.56 °C while PLATE remained near 23.99 °C, then PLATE rising to about 32.22 °C as FIN cooled. These are firmware-reported values. We have not compared them with an independent thermometer, so the screenshots demonstrate response direction and channel identity, not ±1 °C accuracy. The startup banner says `SAMPLING: 200 Hz`, but the rate has not yet been verified with timestamps or an instrument.
+
+| Startup and steady readings | Initial FIN response |
+| --- | --- |
+| ![NTC test startup banner and stable ADC and reported temperature readings](images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) | ![NTC test startup with FIN ADC decreasing as its reported temperature rises](images/sprint-2/231865377decaf727a4d8225b1023ff7.png) |
+
+| Continued FIN warming and start of PLATE response | Continued PLATE warming |
+| --- | --- |
+| ![FIN reported temperature reaches about 31.56 C before PLATE starts rising](images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) | ![PLATE reported temperature reaches about 32.22 C as FIN cools](images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png) |
+
+### Requirement status and next checks
+
+| Requirement | Evidence so far | Remaining verification |
+| --- | --- | --- |
+| SRS-01 — two NTC inputs | Both ADC channels produced plausible readings and showed separate warming responses in the captures above. | Use known resistances and an independent temperature probe for calibration; save raw logs and measure sampling/control timing under display and UART load. |
+| HRS-01 — integrated inputs, outputs and serial peripheral | The two analog inputs and USB serial reporting work in this isolated sensor test. | Demonstrate sensors, buttons, TEC drive, TFT and OLED together in one firmware image. |
+
+The next integration step is to bring these sensor readings into the student-written main firmware with buttons and both displays, then verify the protected 12 V path on a dummy load before a TEC trial. Sensor readings alone do not establish warm-plate regulation, cooling performance, fault shutdown or hardware cutoff operation. We will record the power conditions, firmware commit, reference measurements and any failed trials when those tests run.
