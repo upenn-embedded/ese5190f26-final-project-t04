@@ -26,9 +26,33 @@ A drink can go cold during a long study session. We want to keep it warm and mak
 
 ### 3. System Block Diagram
 
-![ThermoPal components, interfaces and power branches](images/proposal/diagrams/system-block-diagram.png)
+```mermaid
+flowchart TD
+    Buttons["MODE / SET / START-CANCEL"] -->|GPIO| MCU["ATmega328PB"]
+    Sensors["Plate and fin NTCs"] -->|ADC| MCU
+    MCU -->|"SPI0 with separate chip selects"| Displays["TFT 1 face and TFT 2 status"]
+    MCU -->|"PWM and direction"| Bridge["Pololu 1451 H-bridge"]
+    Protection["Fused 12 V and thermostat-controlled relay"] --> Bridge
+    Bridge --> TEC["Reversible TEC"]
+    MCU <-->|"Level-shifted UART"| Voice["ESP32-S3 voice board"]
+```
 
-Two NTC thermistors measure the plate and fin base through dividers and RC filters. The ATmega reads them through its ADC and drives the Pololu 1451 H-bridge with PWM. The face TFT uses SPI and the status OLED uses I2C. MODE changes mode; SET selects a tested preset. The temperature readout says PLATE because we measure the thermal assembly, not the drink.
+Two NTC thermistors measure the plate and fin base through dividers and RC filters. The ATmega reads them through its ADC and drives the Pololu 1451 H-bridge with PWM. TFT 1 displays the animated face; TFT 2 displays mode, target, faults and PLATE temperature. PLATE refers to the thermal assembly. MODE selects the operating mode, SET selects a tested temperature preset, and START/CANCEL starts or cancels the selected operation. The OLED was dropped from the current design. See the [original proposal block diagram](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/proposal/diagrams/system-block-diagram.png) for the earlier layout and detailed power paths.
+
+#### Display and button pin assignments
+
+| Signal | ATmega328PB GPIO |
+| --- | --- |
+| TFT 1 CS | PB2 |
+| TFT 2 CS | PC5 |
+| Shared TFT MOSI (SPI0) | PB3 |
+| Shared TFT SCK (SPI0) | PB5 |
+| Shared TFT D/C | PC3 |
+| Button 1: MODE | PD2 |
+| Button 2: SET | PD3 |
+| Button 3: START/CANCEL | PC4 |
+
+The displays use five GPIOs excluding RESET, and the three active-low buttons use three more. Keep the unselected TFT's CS high. PC4 and PC5 are GPIO for this build, so leave TWI0 disabled. The interface does not use PE0 or PB4. See [the firmware pin map](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/pinmap.h).
 
 A fused 12 V / 6.67 A adapter powers the bridge and fixed-polarity fan; regulators provide 5 V for logic and audio. Two 1000 uF / 25 V low-impedance capacitors buffer the fused input before the relay. Two normally closed thermostats can open the relay coil circuit independently of firmware. An existing IRLB8721 switches the coil, with a 1N5817 flyback diode, 1 kohm gate resistor and 47 kohm gate-source pull-down. Fan and logic stay powered after cutoff. High-current paths use rated terminals and 18 AWG wire, with USB isolated from external logic power.
 
@@ -36,7 +60,7 @@ The fan comes with the TEC assembly and ventilates its heatsink below the plate.
 
 We will implement bounded PI feedback in bare-metal register-level C, with hysteresis as a fallback if it meets the same targets. The states are OFF, HEAT, COOL and latched FAULT; COOL requires thermal validation. Drive stops before polarity reverses. A low-power step test will guide controller tuning. Small TFT updates fit the MCU's 2 KB SRAM and leave time for control.
 
-Our three course topics are timers/PWM, interrupts and signal conditioning/filtering. Thermistors and buttons provide inputs, including analog sensing; the TEC and displays provide outputs. SPI/I2C cover the separate serial-peripheral requirement.
+Our three course topics are timers/PWM, interrupts and signal conditioning/filtering. Thermistors and buttons provide inputs, including analog sensing; the TEC and displays provide outputs. SPI0 covers the separate serial-peripheral requirement.
 
 Voice interaction uses a Waveshare ESP32-S3 audio board with a microphone, speaker and Wi-Fi connection to cloud speech/LLM services. Hold MODE, wait for the listening cue, speak and release to finish; a voice hold must not also change mode. A level-shifted UART carries start/stop/cancel and status, with the debugger transmitter disconnected. Voice can read status and request expressions, but cannot change thermal settings or reset faults. The auxiliary firmware and supplier need approval.
 
@@ -46,7 +70,7 @@ Voice interaction uses a Waveshare ESP32-S3 audio board with a microphone, speak
 
 The yellow frog-inspired character sits beside the thermal pod, keeping its face visible around the cup. The preliminary envelope is 290 x 190 x 185 mm, excluding cup and adapter. A 150 mm diameter, 3 mm aluminum plate sits above the roughly 78 mm thermal assembly. Perimeter supports carry cup weight around the TEC.
 
-We plan to use a single-wall metal cup, about 79 mm wide x 85 mm high. MODE, SET and the status OLED stay on the pod; the face TFT sits behind a printed mask. The image sets the visual direction. Actual screen size requires closer eye/mouth spacing, and hands must stay below the hot plate. A face test print and fit mock-up will guide final contours, colors and audio placement. Lab FDM printing, supervised plate drilling/deburring and removable panels allow assembly and access.
+We plan to use a single-wall metal cup, about 79 mm wide x 85 mm high. MODE, SET, START/CANCEL and the status TFT stay on the pod; the face TFT sits behind a printed mask. The image sets the visual direction. Actual screen size requires closer eye/mouth spacing, and hands must stay below the hot plate. A face test print and fit mock-up will guide final contours, colors and audio placement. Lab FDM printing, supervised plate drilling/deburring and removable panels allow assembly and access.
 
 ### 5. Software Requirements Specification (SRS)
 
@@ -93,7 +117,7 @@ We size the supply for one TEC mode plus continuous voice. The audio branch rece
 
 ### 7. Bill of Materials (BOM)
 
-The [project BOM](https://docs.google.com/spreadsheets/d/11kOpGOFjXiqWCVX3qactPIru6UwWZ-g0PfxNl2Kbuu0/edit#gid=253149064) lists the Adafruit 1335 TEC/heatsink/fan assembly, Pololu 1451 bridge, two NTCs, two 67L060 thermostats, relay, aluminum plate and single-wall cup. We will reuse the kit's MCU, face TFT, buttons and UART level shifter and request the other listed modules from course inventory.
+The [project BOM](https://docs.google.com/spreadsheets/d/11kOpGOFjXiqWCVX3qactPIru6UwWZ-g0PfxNl2Kbuu0/edit#gid=253149064) lists the Adafruit 1335 TEC/heatsink/fan assembly, Pololu 1451 bridge, two NTCs, two 67L060 thermostats, relay, aluminum plate and single-wall cup. The current interface uses two ST7735 TFTs and three buttons. We will reuse the kit's MCU, face TFT, buttons and UART level shifter and request the other listed modules from course inventory.
 
 Estimated procurement is USD 173.08 for the complete system, including voice, excluding shipping and tax. It includes a MEAN WELL GST90A12-P1M 12 V / 6.67 A adapter, matching 5.5 x 2.5 mm center-positive jack and grounded C13 cord. Basic resistors, filter capacitors, tape and screws are listed as lab supplies; the relay MOSFET and diode come from our kits. A loaned compatible adapter and cord would save USD 35.17; both remain budgeted. Printing mass/colors can change after slicing. Purchases use the course form: DigiKey is approved, Amazon is for non-electronic items, and other vendors need staff approval.
 
@@ -220,7 +244,7 @@ The NTC input board and relay protection circuit are ready for the next round of
 | Task | Lead | Estimate | Done when |
 | --- | --- | --- | --- |
 | Protected power and thermal bring-up | Yuchen He | 8–10 h | Confirm the H-bridge and rated dummy load. Record the fan at 12 V, loaded buck output and actual load cutoff through each thermostat path. When the voice board is available, log the audio branch voltage and current during playback. After the protection checks pass, run a dry, low-power warming and hold trial with the mounted fan and sensors. |
-| Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, MODE/SET and both displays. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
+| Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, all three buttons and both TFTs. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
 | Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the MVP block diagram and collect wiring photos and measurements for the demo. |
 
 **Wed Nov 25 · MVP demo.** The Friday lab schedule runs on Wednesday. Present the system diagram, firmware, working device and measured HRS/SRS results in up to 10 minutes, with 5 minutes for questions. Show the working subsystems and explain any remaining integration risks. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used.

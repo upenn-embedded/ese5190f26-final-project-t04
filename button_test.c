@@ -1,3 +1,4 @@
+#include "pinmap.h"
 #include "uart.h"
 
 #include <avr/io.h>
@@ -39,14 +40,14 @@ static uint32_t millis(void)
 
 static bool button_is_pressed(void)
 {
-    return (PIND & _BV(PD2)) == 0;
+    return (BUTTON_PIN_REG & _BV(MODE_BUTTON_BIT)) == 0;
 }
 
 int main(void)
 {
-    // PD2 is an input with the internal pull-up enabled.
-    DDRD &= (uint8_t)~_BV(PD2);
-    PORTD |= _BV(PD2);
+    // Enable the internal pull-up on the MODE input.
+    BUTTON_DDR &= (uint8_t)~_BV(MODE_BUTTON_BIT);
+    BUTTON_PORT |= _BV(MODE_BUTTON_BIT);
 
     uart_init();
     timer1_init();
