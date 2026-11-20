@@ -12,6 +12,8 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t04
 
+**Review materials** · [Sprint Review #1](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-1) · [Sprint Review #2](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-2) · [Test evidence and videos](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/README.md)
+
 ## Final Project Proposal
 
 ### 1. Abstract
@@ -111,8 +113,8 @@ Initial leads are Yuchen He (A), thermal/power/sensing; Qianya Gao (B), control/
 | --- | --- | --- |
 | Sprint #1, Nov 13 | Weeks 1-2: sensing, displays, dummy-load control, initial thermal tests and voice-board bring-up. | A: parts/calibration. B: timers/feedback. C: controls, fit mock-up and audio/Wi-Fi checks. Review cooling early. |
 | Sprint #2, Nov 20 | Weeks 3-4: integrate thermal and voice functions and collect validation evidence. | A: power/cutoffs. B: faults/timing/UART. C: enclosure, voice tests and paired trials. |
-| MVP, Nov 25 | ATmega firmware integrates thermal control and displays; the UART voice link works. Casework may continue. | All demonstrate progress, evidence and repair priorities. Keep Nov 20 as the earlier internal readiness target. |
-| Final demo, Dec 4 | Integrated prototype and documented validation; report due Dec 7. | All run regression and present. Reserve Nov 21-Dec 3 for fixes and combined thermal/voice tests. |
+| MVP, Wed Nov 25 (Friday lab schedule) | Demonstrate the core electronics and firmware. Casework may continue. | All present the working device, HRS/SRS evidence and remaining risks. [Course schedule](https://docs.google.com/spreadsheets/d/1kTMOhlJQoHWKX41Ov7w8-TAQ5sWrGZcvn7qWxHbrTjA/edit#gid=24671963&range=A48:F50) |
+| Final demo, Dec 4 | Integrated prototype and documented validation; report due Dec 7. | All run regression and present. Reserve Nov 26-Dec 3 for fixes and combined thermal/voice tests. |
 
 ## Sprint Review #1
 
@@ -120,7 +122,7 @@ Initial leads are Yuchen He (A), thermal/power/sensing; Qianya Gao (B), control/
 
 This sprint focused on the display and local controls using the course kit.
 
-The TFT cycles through HEATING, HOLD and FAULT, showing the mode, target, fault text and an expression for each state. The temperatures (38, 55 and 75 C) are scripted test values. This test covers the state-dependent display content in SRS-04. [Display test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/ae4a42a8543aa2614f347155770d50bcfafd8471/testLCD.c) · [Demo video](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/ae4a42a8543aa2614f347155770d50bcfafd8471/c24caee51553ca6d6b24de07fd69d510.mp4).
+The TFT cycles through HEATING, HOLD and FAULT, showing the mode, target, fault text and an expression for each state. The temperatures (38, 55 and 75 C) are scripted test values. This test covers the state-dependent display content in SRS-04. [Display test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/ae4a42a8543aa2614f347155770d50bcfafd8471/testLCD.c) · [Demo video](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/sprint-1/lcd-demo.mp4).
 
 ![HEATING, HOLD and FAULT on the TFT using simulated temperatures](images/sprint-1/display-states.png)
 
@@ -152,35 +154,73 @@ Our proposal schedule put sensor, power-stage, thermal and voice bring-up in Spr
 
 If thermal parts are still delayed, we will use lab parts for ADC and dummy-load PWM tests. Closed-loop thermal trials depend on passing the sensing and power-path checks.
 
-## Sprint Review #2 — NTC bring-up (in progress)
+## Sprint Review #2
 
-### Work completed as of November 18, 2026
+### Last week's progress
 
-We wired two NTC divider/filter circuits to the ATmega328PB Xplained Mini: PLATE on PC0/ADC0 and FIN on PC1/ADC1. Both were tested over the board's USB virtual COM port; the temperature-test startup screen reports control disabled. The standalone Part 1 test reports each channel's ADC reading, startup baseline and change from baseline. These tests check whether the two sensor paths respond independently; they do not yet calibrate temperature or exercise the TEC controller.
+We brought up the two temperature inputs and the 12 V protection circuit separately. Splitting the work let us check the sensors and trace a relay fault without powering the TEC.
 
-![Breadboarded NTC divider and filter circuits connected to the ATmega328PB Xplained Mini](images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg)
+**Temperature sensing.** We warmed one NTC at a time on the USB-powered ATmega328PB. The plate channel (PC0/ADC0) fell from **511 to 443 counts** while the fin channel stayed near **520–521**. When we warmed the fin sensor (PC1/ADC1), it fell from **518 to 431 counts** while the plate channel stayed near **511–514** at the low point. A separate run reported room-temperature estimates near **24 °C**. These tests establish channel identity and response direction. Calibration against a reference thermometer and sampling-rate measurements are still open. [Wiring photo](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg) · [Raw ADC test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/temperature_test_main.c) · [Startup](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) · [FIN warming](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/231865377decaf727a4d8225b1023ff7.png) · [FIN peak](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) · [PLATE warming](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png).
 
-The raw ADC captures show the intended response when only one thermistor bead is warmed at a time. In the PLATE trial, PLATE fell from its baseline of 511 to 443 (`delta=-68`) while FIN stayed near its baseline of 518 (`delta=+2` to `+3`). In the FIN trial, FIN fell from 518 to 431 (`delta=-87`) while PLATE stayed near 511–514. The opposite channel staying nearly steady in these captures is evidence that the two inputs can respond independently in this setup. The screenshots are selected excerpts, not a continuous log or a repeatability study.
-
-| PLATE bead warmed; FIN nearly steady | FIN bead warmed; PLATE nearly steady |
+| PLATE sensor warmed | FIN sensor warmed |
 | --- | --- |
-| ![PLATE ADC drops from its 511 baseline toward 443 while FIN stays near 520](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from its 518 baseline toward 431 while PLATE stays near 511 to 514](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
+| ![PLATE ADC drops from 511 to 443 counts](images/sprint-2/3438779105299540ca46ee5f2c60311f.png) | ![FIN ADC drops from 518 to 431 counts](images/sprint-2/cd709ee09126b348326aa1bd95fb502f.png) |
 
-A separate NTC test display also reported estimated plate and fin temperatures alongside ADC0/ADC1 and `STATUS=OK`. The first capture shows a stable room-temperature readout around PLATE 24.34 °C / FIN 24.08 °C. Later captures show FIN rising from about 23.73 °C to 31.56 °C while PLATE remained near 23.99 °C, then PLATE rising to about 32.22 °C as FIN cooled. These are firmware-reported values. We have not compared them with an independent thermometer, so the screenshots demonstrate response direction and channel identity, not ±1 °C accuracy. The startup banner says `SAMPLING: 200 Hz`, but the rate has not yet been verified with timestamps or an instrument.
+**Firmware.** We added temperature processing, periodic UART logging, and fault-latch logic to the main program. The safety-test firmware leaves TEC output disabled. We still need an integrated test to measure shutdown timing and confirm actual power removal.
 
-| Startup and steady readings | Initial FIN response |
+In the student firmware, each temperature update feeds the safety check.
+
+```c
+/* Update temperature measurements */
+temperature_update_50ms();
+
+/* Evaluate safety conditions */
+safety_update(current_mode);
+```
+
+[Original code in main.c](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/8151ed8b44cd483cfb3f4a2eaacaa029492861c0/main.c#L269-L279) · [Firmware commit](https://github.com/upenn-embedded/ese5190f26-final-project-t04/commit/8151ed8b44cd483cfb3f4a2eaacaa029492861c0).
+
+**Power and protection.** We assembled the fused supply, relay driver, buck converter and fan branch at Station 3. We measured **12.010 V** at the fused bus and about **5 V** from the unloaded buck. The relay coil read **9.220 V** at a 0 V command before reseating the MOSFET and **0.37 mV** afterward. The contacts then followed a **0 → 5 → 0 V** command (open → closed → open). Opening either thermostat path separately kept the unloaded contacts open when we reapplied the 5 V command. [Bench readings and troubleshooting](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/sprint-2-power-and-protection-evidence.md).
+
+![Relay protection bench schematic with two normally closed thermostats, MOSFET driver and isolated contact measurement](images/sprint-2/power-and-protection/relay-bench-test.png)
+
+*Relay bench test.* TH1 and TH2 are normally closed thermostats, and D1 is the flyback diode. The meter measured continuity across the isolated K1 contact without a load.
+
+| Relay wiring at Station 3 | Fan branch before power-on |
 | --- | --- |
-| ![NTC test startup banner and stable ADC and reported temperature readings](images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) | ![NTC test startup with FIN ADC decreasing as its reported temperature rises](images/sprint-2/231865377decaf727a4d8225b1023ff7.png) |
+| [![Relay bench wiring close-up](images/sprint-2/power-and-protection/relay-wiring-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/06-relay-wiring-closeup.jpg) | [![Fan branch before power-on](images/sprint-2/power-and-protection/fan-wiring-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/07-fan-wiring-before-test.jpg) |
 
-| Continued FIN warming and start of PLATE response | Continued PLATE warming |
+**Fan trial.** The fan spun during the bench trial, as observed at the bench. The clip shows the fan and then the supply, which reached current limit at about **0.101 A** and **4–5 V**. Rated 12 V operation and fan-only running current still need a separate test.
+
+![Fan trial preview showing the fan assembly followed by the bench power supply](images/sprint-2/power-and-protection/fan-trial-preview.gif)
+
+[View the full fan trial video on GitHub](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
+
+| Fused bus · 12.010 V DC | Fan trial · supply in current limit |
 | --- | --- |
-| ![FIN reported temperature reaches about 31.56 C before PLATE starts rising](images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) | ![PLATE reported temperature reaches about 32.22 C as FIN cools](images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png) |
+| [![Fused-bus meter reading of 12.010 V](images/sprint-2/power-and-protection/fused-bus-display-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/02-fused-bus-12p010v.jpg) | [![Fan trial supply display in current limit at about 0.101 A](images/sprint-2/power-and-protection/fan-current-limit-display-crop.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/power-and-protection/05-fan-trial-supply-in-current-limit.jpg) |
 
-### Requirement status and next checks
+**Voice power budget.** The Sprint 1 feedback asked for the voice board and speaker power calculations. As a sizing example, 3 W delivered to the speaker at an assumed 80% amplifier efficiency draws 3.75 W, or 0.75 A from a nominal 5 V rail. That amplifier load shares the 5 V branch with the ESP32-S3, Wi-Fi, microphones and LEDs. For supply sizing, we reserve the full buck capacity (5.25 V × 3 A = 15.75 W), including the amplifier. At 75% assumed buck efficiency this is 21 W, or 1.75 A from 12 V. Combined with the existing 40.95 W TEC allowance and 10 W for the other loads, the average budget is 71.95 W against the 80 W adapter. We will verify the speaker rating and measure the branch at idle, during Wi-Fi connect and during loud playback, then check the rail voltage with the TEC active. [Voice board documentation](https://docs.waveshare.com/ESP32-S3-AUDIO-Board) · [5 V buck specifications](https://www.adafruit.com/product/1385).
 
-| Requirement | Evidence so far | Remaining verification |
+### Current state of project
+
+The NTC input board and relay protection circuit are ready for the next round of bench integration. The H-bridge and an appropriate dummy load are needed for the next power test, and the controller remains on USB while we check the 5 V supply under load. Heating, cooling, and voice are still outside this tested setup.
+
+| Requirement | Result this sprint | Remaining check |
 | --- | --- | --- |
-| SRS-01 — two NTC inputs | Both ADC channels produced plausible readings and showed separate warming responses in the captures above. | Use known resistances and an independent temperature probe for calibration; save raw logs and measure sampling/control timing under display and UART load. |
-| HRS-01 — integrated inputs, outputs and serial peripheral | The two analog inputs and USB serial reporting work in this isolated sensor test. | Demonstrate sensors, buttons, TEC drive, TFT and OLED together in one firmware image. |
+| SRS-01 · temperature sampling | Both ADC channels respond independently. | Verify 200 Hz sampling per channel, 20 Hz updates and timing variation under load. Check timing variation against 10% and calibrated readings against ±1 °C. |
+| HRS-05 · independent thermal cutoffs | Either open thermostat path prevented the unloaded relay from closing. | Measure live cutoff and actual power removal under load. Verify the 55 °C software cutoff, each thermostat at 60 ± 5 °C, and post-trip peak below 75 °C. |
 
-The next integration step is to bring these sensor readings into the student-written main firmware with buttons and both displays, then verify the protected 12 V path on a dummy load before a TEC trial. Sensor readings alone do not establish warm-plate regulation, cooling performance, fault shutdown or hardware cutoff operation. We will record the power conditions, firmware commit, reference measurements and any failed trials when those tests run.
+### Next week's plan
+
+**Nov 20 · Sprint Review #2.** Bring the current hardware and measurements to the review. The README submission is due at 11:59 p.m. EST. Check the power-stage parts for the next bench session.
+
+**Nov 21–24 · MVP preparation.** Prepare the power stage, USB-powered control board and sensor assembly in parallel. Combine the builds after the dummy-load cutoff and firmware safe states pass. Reserve Nov 24 for troubleshooting and rehearsal. The estimates below include about two hours per person for that block.
+
+| Task | Lead | Estimate | Done when |
+| --- | --- | --- | --- |
+| Protected power and thermal bring-up | Yuchen He | 8–10 h | Confirm the H-bridge and rated dummy load. Record the fan at 12 V, loaded buck output and actual load cutoff through each thermostat path. When the voice board is available, log the audio branch voltage and current during playback. After the protection checks pass, run a dry, low-power warming and hold trial with the mounted fan and sensors. |
+| Firmware integration and fault response | Qianya Gao | 8–10 h | One student build runs both NTC channels, MODE/SET and both displays. Record reset to OFF, UI timing and fault response on the dummy load. Save the build ID and raw logs. Bring up the audio UART only if the module and firmware approval are in place. |
+| Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the MVP block diagram and collect wiring photos and measurements for the demo. |
+
+**Wed Nov 25 · MVP demo.** The Friday lab schedule runs on Wednesday. Present the system diagram, firmware, working device and measured HRS/SRS results in up to 10 minutes, with 5 minutes for questions. Show the working subsystems and explain any remaining integration risks. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used.

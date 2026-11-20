@@ -1,0 +1,45 @@
+\documentclass[10pt]{article}
+\usepackage[paperwidth=180mm,paperheight=92mm,margin=4mm]{geometry}
+\usepackage[american,straightlabels]{circuitikz}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\begin{document}
+\sffamily
+\begin{circuitikz}[font=\small]
+  \node[anchor=west,font=\bfseries] at (0,5.65) {ThermoPal relay protection bench test};
+  \node[anchor=west] at (0,5.15) {Coil and gate drive};
+  \node[anchor=west] at (10.85,5.15) {Isolated contact measurement};
+
+  \draw (0.15,3.95) node[ocirc]{} node[above] {+12 V} -- (0.65,3.95)
+    to[fuse,l=F1] (2,3.95)
+    to[ncs,l={TH1 (NC)}] (4.35,3.95)
+    to[ncs,l={TH2 (NC)}] (6.65,3.95)
+    -- (7.5,3.95) coordinate (coilTop)
+    to[cute inductor] (7.5,2.05) coordinate (coilBottom);
+  \node[anchor=east,align=right] at (7.1,3) {K1 coil\\12 V DC};
+  \node[above right] at (coilTop) {1};
+  \node[below right] at (coilBottom) {5};
+  \draw (coilBottom) -- (9.4,2.05) to[D] (9.4,3.95) -- (coilTop);
+  \node[anchor=east,align=right] at (8.94,3) {D1};
+  \node[circ] at (coilTop) {};
+  \node[circ] at (coilBottom) {};
+
+  \draw (7.5,1.13) node[nigfete,anchor=D] (Q1) {};
+  \draw (coilBottom) -- (Q1.D);
+  \node[anchor=west,align=left] at (7.95,0.65) {Q1\\IRLB8721};
+  \coordinate (input) at (0.15,0);
+  \draw (input |- Q1.G) node[ocirc]{} node[above right] {0 / 5 V control}
+    -- (2.05,0 |- Q1.G) to[R,l={R1 1 k\(\Omega\)}] (4.7,0 |- Q1.G)
+    -| (Q1.G);
+  \draw (4.7,0 |- Q1.G) node[circ]{} to[R,l_={R2 47 k\(\Omega\)}] (4.7,-1.35)
+    -- (7.5,-1.35) node[ground]{};
+  \draw (Q1.S) -- (7.5,-1.35) node[circ]{};
+  \node[anchor=west] at (7.75,-1.35) {Common ground};
+
+  \draw[dashed,gray] (10.65,4.8) -- (10.65,-1.50);
+  \draw (11.15,3.95) node[above] {3}
+    to[nos,l={K1 contact (NO)}] (15,3.95) node[above] {4}
+    -- (15,1.35) to[ohmmeter] (11.15,1.35) -- (11.15,3.95);
+  \node[below,align=center] at (13.075,0.85) {DMM in continuity mode};
+\end{circuitikz}
+\end{document}
