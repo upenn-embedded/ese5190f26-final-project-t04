@@ -1,0 +1,100 @@
+# ThermoPal 三按钮固件
+
+ATmega328PB Xplained Mini（16 MHz）上的独立固件入口。实现双 NTC、ST7735、MODE、SET、START/CANCEL，以及 HEATING 和 COOLING 两种闭环控制。上电从 HEATING / OFF 开始，目标温度为空。
+
+## 编译
+
+在仓库根目录执行：
+
+```powershell
+.\thermopal_three_button\build.cmd
+.\thermopal_three_button\build.cmd logic-test
+.\thermopal_three_button\build.cmd power-test
+```
+
+默认生成 `build/usb-test/thermopal.hex`。USB 测试版读取真实传感器并运行交互和闭环算法，显示 `USB TEST`，始终保持 RUN、PWM、INA、INB 为低。串口里的 duty 此时表示模拟需求。两项测试命令用 XC8 编译测试入口，再用 AVR-GDB 模拟器执行。若安装路径不同，在终端设置 `THERMOPAL_XC8`（XC8 版本目录）和 `THERMOPAL_DFP`（ATmega Device Pack 内的 `xc8` 目录）。
+
+用限流台式电源和额定假负载验证功率路径时，执行 `.\thermopal_three_button\build.cmd power-stage`，使用 `build/power-stage/thermopal.hex`。使用 MPLAB X 建工程时，选择 ATmega328PB 和 XC8，设置 `F_CPU=16000000UL`、`-O2`，加入本目录的 C 源文件以及仓库根目录的 `temperature.c`、`safety.c`、`timebase.c`、`uart.c`。唯一入口为本目录的 `main.c`。功率版另定义 `THERMOPAL_POWER_STAGE=1`。
+
+## 按钮与状态
+
+| 当前状态 | MODE | SET | START/CANCEL |
+| --- | --- | --- | --- |
+| OFF | 切换加热和制冷，清除目标 | 每次有效按下前进一档 | 有目标且通过启动检查后开始 |
+| RUNNING | 忽略 | 忽略 | 停止驱动，返回 OFF，保留模式和目标 |
+| FAULT | 忽略 | 故障发生后重新按下并保持 2 s，条件满足才回到 OFF | 忽略 |
+
+按下与释放都需稳定 20 ms。一个按住动作只选一次温度。如果多个按键在同一轮消抖完成，待机优先处理 MODE，其次 SET，最后 START。运行期间 CANCEL 优先，故障先于按键处理。清除故障和取消都需要再按一次 START 才能重新运行。
+
+```mermaid
+stateDiagram-v2
+    [*] --> OFF
+    OFF --> RUNNING: START 且通过检查
+    RUNNING --> RUNNING: 到温后继续维持
+    RUNNING --> OFF: CANCEL
+    OFF --> FAULT: 检出故障
+    RUNNING --> FAULT: 检出故障
+    FAULT --> OFF: 长按 SET 且恢复检查通过
+```
+
+## 选温与闭环
+
+第一次 SET 取最近一次有效的 PLATE 温度。加热向上取整到 5°C，制冷向下取整，恰好在整档时使用当前温度。后续 SET 以首次温度为固定循环起点，读数变化不会重设起点。温度无效或 PLATE 不在 0–50°C 时禁止选温或启动。
+
+| 首次按 SET 时的 PLATE | HEATING | COOLING |
+| --- | --- | --- |
+| 20°C | 20 → 25 → 30 → 35 → 40 → 45 → 50 → 20 | 20 → 15 → 10 → 5 → 0 → 20 |
+| 34°C | 35 → 40 → 45 → 50 → 35 | 30 → 25 → 20 → 15 → 10 → 5 → 0 → 30 |
+
+控制以 PLATE 为反馈，每 50 ms 更新。到达目标时停止 PWM，温度向需要加热或制冷的方向偏离 0.5°C 时自动恢复。当偏差在 ±0.5°C 内，LCD 可以显示 `AT TARGET`，主状态仍是 RUNNING。即使目标无法达到，也继续在当前模式下控制，直到取消或遇到保护条件。0°C 是可选档位，PLATE 或 FIN 降到 18°C 时会停止驱动并锁存 FAULT。
+
+## 接线
+
+| 用途 | ATmega328PB 引脚 | 板上位置 |
+| --- | --- | --- |
+| MODE / SET | PD2 / PD3 | J201-3 / J201-4 |
+| START/CANCEL | PE2 | 扩展焊盘 H5 |
+| PLATE / FIN / VIN_SW | PC0 / PC1 / PC2 | J203-1 / J203-2 / J203-3 |
+| TFT D/C | PC3 | J203-4 |
+| TFT CS / MOSI / SCK | PB2 / PB3 / PB5 | J200-3 / J200-4 / J200-6 |
+| TFT RESET / LITE | 板上 RESET / 显示背光电源 | J204-5 / 按现有显示模组接线 |
+| 预留 OLED SDA / SCL | PC4 / PC5 | J200-9 / J200-10 |
+| RUN / PWM | PB0 / PB1 | J200-1 / J200-2 |
+| INA / INB | PD4 / PD5 | J201-5 / J201-6 |
+| DIAGA / DIAGB | PD6 / PD7 | J201-7 / J201-8 |
+| UART RX / TX | PD0 / PD1 | J201-1 / J201-2 |
+
+三个按钮均为常开瞬时开关，一端接相应引脚，一端接 GND。固件启用内部上拉。H5 是 PE2 的板上扩展焊盘。PB4 同时是 ISP MISO，保留给编程接口。TFT 使用 SPI0 只写，软件复位，采用 160×128 横屏。若实际模组有偏移或色序不同，在 `board.h` 调整 `TFT_X_OFFSET`、`TFT_Y_OFFSET` 和 `TFT_MADCTL`。仓库内的 `testLCD.c` 引用了未提交的课程显示库，当前固件使用本目录的 SPI 显示代码。引脚依据见 [Microchip 扩展焊盘](https://onlinedocs.microchip.com/oxy/GUID-FC2A0384-AC9D-45B4-951E-5C0DEFE8B2E9-en-US-5/GUID-9681D286-C4A9-4025-9100-9FF7132C0B0F.html)、[数字引脚](https://onlinedocs.microchip.com/oxy/GUID-FC2A0384-AC9D-45B4-951E-5C0DEFE8B2E9-en-US-5/GUID-F02FE0FA-F708-41D6-82F2-D9FFDC4C0BC2.html)和[仓库接线计划](../docs/sprint-2-build-plan.md)。
+
+## 功率保护
+
+- START 先检查温度和换向条件，接通继电器后等待 VIN_SW 建立，再检查两路 DIAG 并允许 PWM。16 MHz 下 Timer1 输出 10 kHz，默认逐步升到最多 20%。配置上限为 50%。占空比限制平均输出，台架仍须检查 TEC 导通脉冲电流。
+- CANCEL、55°C 过温、18°C 冷端保护、双 NTC 无效、超时或电气故障会切断 PWM，清零方向输出并释放 RUN。两颗硬件温控开关串在继电器线圈回路，保持独立工作。软件通过 VIN_SW 观测回路断电。风扇继续由原有独立支路供电。
+- 反向启动要求功率级关断至少 1 s，PLATE 和 FIN 都在 18–40°C 范围内，同时满足冷端保护。功率版复位后也使用这一门槛，因为上一方向未知。发生 VIN 或 DIAG 故障后，长按 SET 会在 PWM、INA、INB 保持低电平时验证继电器开关和诊断，再允许返回 OFF。
+- 台架用表核对 PC2 分压和 AVCC，记录断开及通电读数，然后按实测调整 `board.h` 中的 VIN ADC 阈值。用假负载确认极性后再接 TEC。若实际接线相反，调整 `TEC_HEAT_INA_HIGH`。驱动器的诊断上拉和接法见 [Pololu 1451](https://www.pololu.com/product/1451)。
+
+## 代码与验证
+
+| 文件 | 作用 |
+| --- | --- |
+| `buttons.c`、`settings.c`、`state_machine.c` | 消抖、选温、状态下的按钮规则 |
+| `temp_control.c` | 温度滞回，产生同方向的功率需求 |
+| `tec_driver.c`、`safety_monitor.c` | VIN_SW、H 桥、PWM、继电器、换向与保护 |
+| `lcd.c` | 显示 CURRENT、TARGET、FIN、MODE、STATUS；分段更新变化的内容 |
+| `main.c`、`board.h` | 调度与板级配置；复用根目录的 ADC、NTC 标定、温度安全、Timer2 和 UART 初始化 |
+
+UART 为 **9600、8N2**，每秒输出一行。温度单位为 0.01°C，`valid` 的位 0 为 PLATE、位 1 为 FIN。MODE 中 0 为加热、1 为制冷。状态 0 为 OFF、1 为 RUNNING、2 为 FAULT。`root_fault` 和 `extra_fault` 的位定义见 `../safety.h` 和 `safety_monitor.h`。
+
+```text
+T,plate,fin,valid,mode,state,target_or_minus1,duty,root_fault,extra_fault,vin_adc
+```
+
+| 测试 | 操作与预期 |
+| --- | --- |
+| USB 上电、选温及取消 | 观察初始 OFF 和空目标。用 20°C 或 34°C 的参考读数核对选温序列。长按 SET 只前进一档。先 START 再 SET 时应提示先设目标。正常 START 后按 MODE/SET 设置保持。CANCEL 后目标保留，重新 START 再次检查。 |
+| 到温与偏离 | 在 USB 台架改变 PLATE 读数，观察到达目标时显示 AT TARGET，串口 duty 归零；向需求方向偏离 0.5°C 后恢复需求，状态仍为 RUNNING。 |
+| 显示及应答 | 测量 MODE/SET/START 按键到响应的延迟以及屏幕刷新时间，检查小于 200 ms、250 ms 的项目目标；UART 同时输出时重复测量。 |
+| 假负载与换向 | 验证 RUN 接通后等待 VIN 后才有 PWM，示波器核对 10 kHz 及限幅。CANCEL 后切换模式，确认至少 1 s 且两处温度合规才允许反向。 |
+| 故障与复位 | 在假负载下分别模拟 NTC 断线、过热、冷端越界、VIN 丢失及 DIAG 低电平。记录检测到 PWM/RUN 关断的间隔和负载实际掉电，核对 100 ms 输出命令目标；确认 RESET 或清故障后没有自动启动。 |
+
+需求来源：[模块划分](https://chatgpt.com/s/t_6b00be0d16b8819199d94151954eb92f)、[三按钮温控](https://chatgpt.com/s/t_6b00b94d025881918a13476fbb8028ad)。
