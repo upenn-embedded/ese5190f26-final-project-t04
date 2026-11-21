@@ -1,20 +1,14 @@
-# ThermoPal 三按钮固件
+# ThermoPal 三按钮正式固件
 
 ATmega328PB Xplained Mini（16 MHz）上的独立固件入口。实现双 NTC、ST7735、MODE、SET、START/CANCEL，以及 HEATING 和 COOLING 两种闭环控制。上电从 HEATING / OFF 开始，目标温度为空。
 
-## 编译
+## 在 MPLAB X 中编译并烧录
 
-在仓库根目录执行：
+打开已有的 `5190-final.X` 项目，将它设为主项目，连接 ATmega328PB Xplained Mini，然后点击 **Make and Program Device**。项目以本目录的 `main.c` 为唯一程序入口，同时编译其他模块和仓库根目录的 `temperature.c`、`safety.c`、`timebase.c`、`uart.c`。MPLAB X 自动生成并烧录固件，无需手动选择编译产物。
 
-```powershell
-.\thermopal_three_button\build.cmd
-.\thermopal_three_button\build.cmd logic-test
-.\thermopal_three_button\build.cmd power-test
-```
+项目使用 XC8、16 MHz 时钟，`THERMOPAL_POWER_STAGE` 默认值为 1。固件启用完整的继电器、PWM、方向控制、传感器检查和保护功能。若只连接按钮和显示屏，仍能检查上电显示，但缺少两路 NTC 时会进入传感器故障状态，无法验证启动控制。接入功率级前，用限流台式电源和额定假负载核对接线与保护动作。
 
-默认生成 `build/usb-test/thermopal.hex`。USB 测试版读取真实传感器并运行交互和闭环算法，显示 `USB TEST`，始终保持 RUN、PWM、INA、INB 为低。串口里的 duty 此时表示模拟需求。两项测试命令用 XC8 编译测试入口，再用 AVR-GDB 模拟器执行。若安装路径不同，在终端设置 `THERMOPAL_XC8`（XC8 版本目录）和 `THERMOPAL_DFP`（ATmega Device Pack 内的 `xc8` 目录）。
-
-用限流台式电源和额定假负载验证功率路径时，执行 `.\thermopal_three_button\build.cmd power-stage`，使用 `build/power-stage/thermopal.hex`。使用 MPLAB X 建工程时，选择 ATmega328PB 和 XC8，设置 `F_CPU=16000000UL`、`-O2`，加入本目录的 C 源文件以及仓库根目录的 `temperature.c`、`safety.c`、`timebase.c`、`uart.c`。唯一入口为本目录的 `main.c`。功率版另定义 `THERMOPAL_POWER_STAGE=1`。
+如需在命令行只编译、不烧录，可在仓库根目录运行 `.\thermopal_three_button\build.cmd`。若编译器安装路径不同，在终端设置 `THERMOPAL_XC8` 和 `THERMOPAL_DFP`。
 
 ## 按钮与状态
 
@@ -57,16 +51,16 @@ stateDiagram-v2
 | Button 3: START/CANCEL | PC4 | J200-9 |
 | PLATE / FIN / VIN_SW | PC0 / PC1 / PC2 | J203-1 / J203-2 / J203-3 |
 | TFT 1 CS | PB2 | J200-3 |
-| TFT 2 CS | PC5 | J200-10 |
-| 两块 TFT 共用 MOSI (SPI0) / SCK (SPI0) | PB3 / PB5 | J200-4 / J200-6 |
-| 两块 TFT 共用 D/C | PC3 | J203-4 |
+| TFT 2 CS（暂不连接，PC5 不启用） | PC5 | J200-10 |
+| TFT 1 MOSI (SPI0) / SCK (SPI0) | PB3 / PB5 | J200-4 / J200-6 |
+| TFT 1 D/C | PC3 | J203-4 |
 | TFT RESET / LITE | 板上 RESET / 显示背光电源 | J204-5 / 按现有显示模组接线 |
 | RUN / PWM | PB0 / PB1 | J200-1 / J200-2 |
 | INA / INB | PD4 / PD5 | J201-5 / J201-6 |
 | DIAGA / DIAGB | PD6 / PD7 | J201-7 / J201-8 |
 | UART RX / TX | PD0 / PD1 | J201-1 / J201-2 |
 
-三个按钮均为常开瞬时开关，一端接相应引脚，一端接 GND。固件启用内部上拉。PB4 同时是 ISP MISO，保留给编程接口。两块 TFT 共用 SPI0 MOSI、SCK 和 D/C，分别由 PB2、PC5 控制 CS；固件将同一画面显示在两块屏上。TFT 使用 SPI0 只写，软件复位，采用 160×128 横屏。若实际模组有偏移或色序不同，在 `board.h` 调整 `TFT_X_OFFSET`、`TFT_Y_OFFSET` 和 `TFT_MADCTL`。仓库内的 `testLCD.c` 引用了未提交的课程显示库，当前固件使用本目录的 SPI 显示代码。
+三个按钮均为常开瞬时开关，一端接相应引脚，一端接 GND。固件启用内部上拉。PB4 同时是 ISP MISO，保留给编程接口。目前只连接 TFT 1（CS 为 PB2），所有显示内容都在这块屏上；TFT 2 暂不连接，PC5 不配置、不输出信号。TFT 1 使用 SPI0 只写，软件复位，采用 160×128 横屏。若实际模组有偏移或色序不同，在 `board.h` 调整 `TFT_X_OFFSET`、`TFT_Y_OFFSET` 和 `TFT_MADCTL`。仓库内的 `testLCD.c` 引用了未提交的课程显示库，当前固件使用本目录的 SPI 显示代码。
 
 ## 功率保护
 

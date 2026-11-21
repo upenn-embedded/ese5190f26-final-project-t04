@@ -4,17 +4,14 @@
 #include "../pinmap.h"
 #include "../app_config.h"
 
-/* Three active-low buttons: PD2, PD3 and PC4. */
-#define START_BUTTON_BIT PC4
+/* Active pins come from ../pinmap.h; PC5 is not configured. */
 
-#define TFT_DC_BIT PC3
-#define TFT1_CS_BIT PB2
-#define TFT2_CS_BIT PC5
-#define TFT_MOSI_BIT PB3
-#define TFT_SCK_BIT PB5
+#ifndef F_CPU
+#define F_CPU 16000000UL
+#endif
 
 #ifndef THERMOPAL_POWER_STAGE
-#define THERMOPAL_POWER_STAGE 0
+#define THERMOPAL_POWER_STAGE 1
 #endif
 
 #if THERMOPAL_POWER_STAGE != 0 && THERMOPAL_POWER_STAGE != 1

@@ -34,12 +34,12 @@ void buttons_init(uint32_t now)
     const uint8_t port_d_mask = _BV(MODE_BUTTON_BIT) | _BV(SET_BUTTON_BIT);
     BUTTON_DDR &= (uint8_t)~port_d_mask;
     BUTTON_PORT |= port_d_mask;
-    DDRC &= (uint8_t)~_BV(START_BUTTON_BIT);
-    PORTC |= _BV(START_BUTTON_BIT);
+    START_CANCEL_BUTTON_DDR &= (uint8_t)~_BV(START_CANCEL_BUTTON_BIT);
+    START_CANCEL_BUTTON_PORT |= _BV(START_CANCEL_BUTTON_BIT);
 
     mode_button.raw = mode_button.stable = !(BUTTON_PIN_REG & _BV(MODE_BUTTON_BIT));
     set_button.raw = set_button.stable = !(BUTTON_PIN_REG & _BV(SET_BUTTON_BIT));
-    start_button.raw = start_button.stable = !(PINC & _BV(START_BUTTON_BIT));
+    start_button.raw = start_button.stable = !(START_CANCEL_BUTTON_PIN_REG & _BV(START_CANCEL_BUTTON_BIT));
     mode_button.changed_ms = set_button.changed_ms = start_button.changed_ms = now;
     set_hold_pending = false;
 }
@@ -56,7 +56,7 @@ uint8_t buttons_poll(uint32_t now)
         set_hold_pending = true;
         set_pressed_ms = now;
     }
-    if (pressed_event(&start_button, !(PINC & _BV(START_BUTTON_BIT)), now)) {
+    if (pressed_event(&start_button, !(START_CANCEL_BUTTON_PIN_REG & _BV(START_CANCEL_BUTTON_BIT)), now)) {
         events |= BUTTON_START;
     }
     if (!set_button.stable) {
