@@ -4,11 +4,12 @@
 #include "../pinmap.h"
 #include "../app_config.h"
 
-/* ATmega328PB Xplained Mini: grid pad H5, separate from SPI and ISP. */
-#define START_BUTTON_BIT PE2
+/* Three active-low buttons: PD2, PD3 and PC4. */
+#define START_BUTTON_BIT PC4
 
 #define TFT_DC_BIT PC3
-#define TFT_CS_BIT PB2
+#define TFT1_CS_BIT PB2
+#define TFT2_CS_BIT PC5
 #define TFT_MOSI_BIT PB3
 #define TFT_SCK_BIT PB5
 

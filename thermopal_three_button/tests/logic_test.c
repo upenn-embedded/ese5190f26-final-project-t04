@@ -77,7 +77,7 @@ static void test_debounce(void)
     const uint8_t released = _BV(MODE_BUTTON_BIT) | _BV(SET_BUTTON_BIT);
     const uint8_t set_down = _BV(MODE_BUTTON_BIT);
     BUTTON_PIN_REG = released;
-    PINE = _BV(START_BUTTON_BIT);
+    PINC = _BV(START_BUTTON_BIT);
     buttons_init(0);
     BUTTON_PIN_REG = set_down;
     check(buttons_poll(1) == 0);
@@ -96,6 +96,14 @@ static void test_debounce(void)
     BUTTON_PIN_REG = set_down;
     check(buttons_poll(4122) == 0);
     check(buttons_poll(4142) == BUTTON_SET);
+    BUTTON_PIN_REG = released;
+    PINC = 0;
+    check(buttons_poll(4143) == 0);
+    check(buttons_poll(4163) == BUTTON_START);
+    check(buttons_poll(4164) == 0);
+    PINC = _BV(START_BUTTON_BIT);
+    check(buttons_poll(4165) == 0);
+    check(buttons_poll(4185) == 0);
 }
 
 static void test_buttons_and_hold(void)

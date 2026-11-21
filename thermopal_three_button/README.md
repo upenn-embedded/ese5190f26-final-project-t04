@@ -52,19 +52,21 @@ stateDiagram-v2
 
 | 用途 | ATmega328PB 引脚 | 板上位置 |
 | --- | --- | --- |
-| MODE / SET | PD2 / PD3 | J201-3 / J201-4 |
-| START/CANCEL | PE2 | 扩展焊盘 H5 |
+| Button 1: MODE | PD2 | J201-3 |
+| Button 2: SET | PD3 | J201-4 |
+| Button 3: START/CANCEL | PC4 | J200-9 |
 | PLATE / FIN / VIN_SW | PC0 / PC1 / PC2 | J203-1 / J203-2 / J203-3 |
-| TFT D/C | PC3 | J203-4 |
-| TFT CS / MOSI / SCK | PB2 / PB3 / PB5 | J200-3 / J200-4 / J200-6 |
+| TFT 1 CS | PB2 | J200-3 |
+| TFT 2 CS | PC5 | J200-10 |
+| 两块 TFT 共用 MOSI (SPI0) / SCK (SPI0) | PB3 / PB5 | J200-4 / J200-6 |
+| 两块 TFT 共用 D/C | PC3 | J203-4 |
 | TFT RESET / LITE | 板上 RESET / 显示背光电源 | J204-5 / 按现有显示模组接线 |
-| 预留 OLED SDA / SCL | PC4 / PC5 | J200-9 / J200-10 |
 | RUN / PWM | PB0 / PB1 | J200-1 / J200-2 |
 | INA / INB | PD4 / PD5 | J201-5 / J201-6 |
 | DIAGA / DIAGB | PD6 / PD7 | J201-7 / J201-8 |
 | UART RX / TX | PD0 / PD1 | J201-1 / J201-2 |
 
-三个按钮均为常开瞬时开关，一端接相应引脚，一端接 GND。固件启用内部上拉。H5 是 PE2 的板上扩展焊盘。PB4 同时是 ISP MISO，保留给编程接口。TFT 使用 SPI0 只写，软件复位，采用 160×128 横屏。若实际模组有偏移或色序不同，在 `board.h` 调整 `TFT_X_OFFSET`、`TFT_Y_OFFSET` 和 `TFT_MADCTL`。仓库内的 `testLCD.c` 引用了未提交的课程显示库，当前固件使用本目录的 SPI 显示代码。引脚依据见 [Microchip 扩展焊盘](https://onlinedocs.microchip.com/oxy/GUID-FC2A0384-AC9D-45B4-951E-5C0DEFE8B2E9-en-US-5/GUID-9681D286-C4A9-4025-9100-9FF7132C0B0F.html)、[数字引脚](https://onlinedocs.microchip.com/oxy/GUID-FC2A0384-AC9D-45B4-951E-5C0DEFE8B2E9-en-US-5/GUID-F02FE0FA-F708-41D6-82F2-D9FFDC4C0BC2.html)和[仓库接线计划](../docs/sprint-2-build-plan.md)。
+三个按钮均为常开瞬时开关，一端接相应引脚，一端接 GND。固件启用内部上拉。PB4 同时是 ISP MISO，保留给编程接口。两块 TFT 共用 SPI0 MOSI、SCK 和 D/C，分别由 PB2、PC5 控制 CS；固件将同一画面显示在两块屏上。TFT 使用 SPI0 只写，软件复位，采用 160×128 横屏。若实际模组有偏移或色序不同，在 `board.h` 调整 `TFT_X_OFFSET`、`TFT_Y_OFFSET` 和 `TFT_MADCTL`。仓库内的 `testLCD.c` 引用了未提交的课程显示库，当前固件使用本目录的 SPI 显示代码。
 
 ## 功率保护
 

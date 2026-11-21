@@ -56,16 +56,29 @@ static void spi_write(uint8_t value)
     (void)SPDR0;
 }
 
+/* Both panels receive the same commands and pixels on the shared SPI0 bus. */
+static void displays_select(void)
+{
+    PORTB &= (uint8_t)~_BV(TFT1_CS_BIT);
+    PORTC &= (uint8_t)~_BV(TFT2_CS_BIT);
+}
+
+static void displays_deselect(void)
+{
+    PORTB |= _BV(TFT1_CS_BIT);
+    PORTC |= _BV(TFT2_CS_BIT);
+}
+
 static void command(uint8_t opcode, const uint8_t *data, uint8_t length)
 {
-    PORTB &= (uint8_t)~_BV(TFT_CS_BIT);
+    displays_select();
     PORTC &= (uint8_t)~_BV(TFT_DC_BIT);
     spi_write(opcode);
     PORTC |= _BV(TFT_DC_BIT);
     for (uint8_t i = 0; i < length; ++i) {
         spi_write(data[i]);
     }
-    PORTB |= _BV(TFT_CS_BIT);
+    displays_deselect();
 }
 
 static void window(uint8_t x, uint8_t y, uint8_t width, uint8_t height)
@@ -76,7 +89,7 @@ static void window(uint8_t x, uint8_t y, uint8_t width, uint8_t height)
     const uint8_t rows[] = {0, row, 0, row + height - 1u};
     command(0x2A, columns, sizeof(columns));
     command(0x2B, rows, sizeof(rows));
-    PORTB &= (uint8_t)~_BV(TFT_CS_BIT);
+    displays_select();
     PORTC &= (uint8_t)~_BV(TFT_DC_BIT);
     spi_write(0x2C);
     PORTC |= _BV(TFT_DC_BIT);
@@ -115,7 +128,7 @@ static void text(uint8_t x, uint8_t y, const char *line, uint8_t length, uint16_
             pixel(TFT_BLACK);
         }
     }
-    PORTB |= _BV(TFT_CS_BIT);
+    displays_deselect();
 }
 
 static void update_line(uint8_t index, const char *line, uint16_t color)
@@ -150,9 +163,9 @@ void lcd_service(void)
 
 void lcd_init(void)
 {
-    PORTB |= _BV(TFT_CS_BIT);
-    DDRB |= _BV(TFT_CS_BIT) | _BV(TFT_MOSI_BIT) | _BV(TFT_SCK_BIT);
-    DDRC |= _BV(TFT_DC_BIT);
+    displays_deselect();
+    DDRB |= _BV(TFT1_CS_BIT) | _BV(TFT_MOSI_BIT) | _BV(TFT_SCK_BIT);
+    DDRC |= _BV(TFT2_CS_BIT) | _BV(TFT_DC_BIT);
     SPCR0 = _BV(SPE) | _BV(MSTR);
     SPSR0 = _BV(SPI2X);
 
@@ -171,7 +184,7 @@ void lcd_init(void)
     for (uint16_t i = 0; i < TFT_WIDTH * TFT_HEIGHT; ++i) {
         pixel(TFT_BLACK);
     }
-    PORTB |= _BV(TFT_CS_BIT);
+    displays_deselect();
     memset(saved_lines, ' ', sizeof(saved_lines));
     memset(desired_lines, ' ', sizeof(desired_lines));
     command(0x29, NULL, 0);
