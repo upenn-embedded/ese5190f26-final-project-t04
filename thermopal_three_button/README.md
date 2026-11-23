@@ -42,6 +42,18 @@ stateDiagram-v2
 
 控制以 PLATE 为反馈，每 50 ms 更新。到达目标时停止 PWM，温度向需要加热或制冷的方向偏离 0.5°C 时自动恢复。当偏差在 ±0.5°C 内，LCD 可以显示 `AT TARGET`，主状态仍是 RUNNING。即使目标无法达到，也继续在当前模式下控制，直到取消或遇到保护条件。0°C 是可选档位，PLATE 或 FIN 降到 18°C 时会停止驱动并锁存 FAULT。
 
+## 奶蛙显示
+
+奶蛙位于 TFT 右侧。当前温度、目标温度、FIN 和 MODE 保持在左侧，状态与故障原因保留在底部。
+
+- 待机时约每 8 秒眨一次眼。MODE 或目标温度变更时短暂显示托腮。
+- 功率级就绪后，加热拍一次肚皮并显示热浪，制冷缩肩轻抖两次并显示雪花。两种模式的渐变只覆盖上半部，底部保留原来的黄色。
+- 每次运行首次到温时举手庆祝一次。FAULT 显示定格姿态、琥珀色警示图标和原有故障原因。
+
+九张 24×24、4-bit 姿态连同三套 RGB565 色表占 2,688 字节。从 Flash 逐行放大显示，不需要整屏帧缓冲。动作仅使用已有的显示状态，暖色和冷色在等待功率级时不启用。
+
+源图是基于 [Naiwa 动作素材](https://github.com/HanYang544/naiwa/tree/e5ff4428adaca1cfbdf90f26004951de290faa6e) 改编的 [ThermoPal 分镜](assets/naiwa-storyboard.png)。`naiwa_sprites.h` 已随固件提交。修改分镜后可用安装了 Pillow 的 Python 3 运行 `thermopal_three_button/make_naiwa_sprites.py` 重建。
+
 ## 接线
 
 | 用途 | ATmega328PB 引脚 | 板上位置 |
@@ -76,7 +88,7 @@ stateDiagram-v2
 | `buttons.c`、`settings.c`、`state_machine.c` | 消抖、选温、状态下的按钮规则 |
 | `temp_control.c` | 温度滞回，产生同方向的功率需求 |
 | `tec_driver.c`、`safety_monitor.c` | VIN_SW、H 桥、PWM、继电器、换向与保护 |
-| `lcd.c` | 显示 CURRENT、TARGET、FIN、MODE、STATUS；分段更新变化的内容 |
+| `lcd.c` | 显示 CURRENT、TARGET、FIN、MODE、STATUS 和奶蛙动作；分段更新变化的内容 |
 | `main.c`、`board.h` | 调度与板级配置；复用根目录的 ADC、NTC 标定、温度安全、Timer2 和 UART 初始化 |
 
 UART 为 **9600、8N2**，每秒输出一行。温度单位为 0.01°C，`valid` 的位 0 为 PLATE、位 1 为 FIN。MODE 中 0 为加热、1 为制冷。状态 0 为 OFF、1 为 RUNNING、2 为 FAULT。`root_fault` 和 `extra_fault` 的位定义见 `../safety.h` 和 `safety_monitor.h`。
