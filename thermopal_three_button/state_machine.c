@@ -4,6 +4,10 @@
 button_action_t state_buttons(system_t *system, uint8_t events, temperature_data_t temp)
 {
     if (system->state == STATE_FAULT) {
+        if (events & BUTTON_MODE) {
+            system->reset_armed = false;
+            return ACTION_RESET_FORCE;
+        }
         if (events & BUTTON_SET) {
             system->reset_armed = true;
         }

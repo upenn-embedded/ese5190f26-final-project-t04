@@ -61,3 +61,9 @@ bool safety_monitor_reset(temperature_data_t temp)
     extra_faults = 0;
     return true;
 }
+
+void safety_monitor_force_reset(void)
+{
+    safety_init();
+    extra_faults = 0;
+}

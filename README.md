@@ -44,7 +44,7 @@ Two NTC thermistors measure the plate and fin base through dividers and RC filte
 | Signal | ATmega328PB GPIO |
 | --- | --- |
 | TFT 1 CS | PB2 |
-| TFT 2 CS | PC5 |
+| TFT 2 CS (reserved; not connected in current firmware) | PC5 |
 | Shared TFT MOSI (SPI0) | PB3 |
 | Shared TFT SCK (SPI0) | PB5 |
 | Shared TFT D/C | PC3 |
@@ -52,7 +52,7 @@ Two NTC thermistors measure the plate and fin base through dividers and RC filte
 | Button 2: SET | PD3 |
 | Button 3: START/CANCEL | PC4 |
 
-The displays use five GPIOs excluding RESET, and the three active-low buttons use three more. Keep the unselected TFT's CS high. PC4 and PC5 are GPIO for this build, so leave TWI0 disabled. The interface does not use PE0 or PB4. See [the firmware pin map](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/pinmap.h).
+The current firmware uses only TFT 1 on PB2; PC5 is not configured or connected. TFT 1 uses four GPIOs excluding RESET, and the three active-low buttons use three more. The interface does not use PE0 or PB4. See [the firmware pin map](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/pinmap.h).
 
 A fused 12 V / 6.67 A adapter powers the bridge and fixed-polarity fan; regulators provide 5 V for logic and audio. Two 1000 uF / 25 V low-impedance capacitors buffer the fused input before the relay. Two normally closed thermostats can open the relay coil circuit independently of firmware. An existing IRLB8721 switches the coil, with a 1N5817 flyback diode, 1 kohm gate resistor and 47 kohm gate-source pull-down. Fan and logic stay powered after cutoff. High-current paths use rated terminals and 18 AWG wire, with USB isolated from external logic power.
 

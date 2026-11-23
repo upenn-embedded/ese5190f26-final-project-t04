@@ -8,7 +8,7 @@ typedef enum { STATE_OFF, STATE_RUNNING, STATE_FAULT } system_state_t;
 typedef enum {
     UI_NONE, UI_SENSOR, UI_SELECT, UI_RANGE, UI_REVERSE, UI_RELAY_WAIT, UI_RESET_WAIT
 } ui_notice_t;
-typedef enum { ACTION_NONE, ACTION_START, ACTION_STOP, ACTION_RESET } button_action_t;
+typedef enum { ACTION_NONE, ACTION_START, ACTION_STOP, ACTION_RESET, ACTION_RESET_FORCE } button_action_t;
 
 typedef struct {
     settings_t settings;

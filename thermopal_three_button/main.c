@@ -21,6 +21,9 @@ static temp_control_t control;
 static bool temperature_ready;
 static uint16_t vin_adc;
 static reset_phase_t reset_phase;
+static bool fault_acknowledged;
+static uint8_t acknowledged_safety_faults;
+static uint8_t acknowledged_extra_faults;
 static uint32_t reset_off_ms;
 static char uart_line[96];
 static uint8_t uart_next;
@@ -37,7 +40,15 @@ static void enter_fault(uint32_t now)
 {
     tec_stop(now);
     control = (temp_control_t){0};
+    fault_acknowledged = false;
     state_enter_fault(&system);
+}
+
+static bool only_acknowledged_faults(void)
+{
+    return fault_acknowledged && system.state == STATE_OFF &&
+        !(safety_get_faults() & (uint8_t)~acknowledged_safety_faults) &&
+        !(safety_monitor_extra() & (uint8_t)~acknowledged_extra_faults);
 }
 
 static void evaluate_temperature(temperature_data_t temp, uint32_t now)
@@ -45,7 +56,7 @@ static void evaluate_temperature(temperature_data_t temp, uint32_t now)
     safety_monitor_update(system.state == STATE_RUNNING, system.settings.mode, temp);
     if (safety_monitor_faulted()) {
         /* An explicitly requested relay-only recovery check is managed below. */
-        if (system.state != STATE_FAULT) {
+        if (system.state != STATE_FAULT && !only_acknowledged_faults()) {
             enter_fault(now);
         }
     }
@@ -65,6 +76,9 @@ static void check_power(temperature_data_t temp, uint32_t now)
     const uint8_t fault = tec_check_power(vin_adc, now);
     if (fault) {
         safety_monitor_latch_power(fault);
+        if (only_acknowledged_faults()) {
+            return;
+        }
         system.notice = UI_NONE;
         reset_phase = RESET_IDLE;
         enter_fault(now);
@@ -117,6 +131,10 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
                 enter_fault(now);
                 break;
             }
+            if (fault_acknowledged) {
+                safety_monitor_force_reset();
+                fault_acknowledged = false;
+            }
             safety_monitor_update(true, system.settings.mode, temp);
             if (!safety_monitor_permits(system.settings.mode)) {
                 enter_fault(now);
@@ -147,6 +165,17 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
             } else if (tec_diagnostics_ok()) {
                 finish_reset(temp);
             }
+            break;
+        case ACTION_RESET_FORCE:
+            tec_stop(now);
+            control = (temp_control_t){0};
+            reset_phase = RESET_IDLE;
+            acknowledged_safety_faults = safety_get_faults();
+            acknowledged_extra_faults = safety_monitor_extra();
+            safety_monitor_force_reset();
+            fault_acknowledged = true;
+            system.notice = UI_NONE;
+            system.state = STATE_OFF;
             break;
         case ACTION_NONE:
             break;

@@ -16,7 +16,7 @@ ATmega328PB Xplained Mini（16 MHz）上的独立固件入口。实现双 NTC、
 | --- | --- | --- | --- |
 | OFF | 切换加热和制冷，清除目标 | 每次有效按下前进一档 | 有目标且通过启动检查后开始 |
 | RUNNING | 忽略 | 忽略 | 停止驱动，返回 OFF，保留模式和目标 |
-| FAULT | 忽略 | 故障发生后重新按下并保持 2 s，条件满足才回到 OFF | 忽略 |
+| FAULT | 清除故障并立即回到 OFF，启动时重新检查 | 故障发生后重新按下并保持 2 s，条件满足才回到 OFF | 忽略 |
 
 按下与释放都需稳定 20 ms。一个按住动作只选一次温度。如果多个按键在同一轮消抖完成，待机优先处理 MODE，其次 SET，最后 START。运行期间 CANCEL 优先，故障先于按键处理。清除故障和取消都需要再按一次 START 才能重新运行。
 
@@ -28,7 +28,7 @@ stateDiagram-v2
     RUNNING --> OFF: CANCEL
     OFF --> FAULT: 检出故障
     RUNNING --> FAULT: 检出故障
-    FAULT --> OFF: 长按 SET 且恢复检查通过
+    FAULT --> OFF: 按 MODE 直接清除，或长按 SET 且恢复检查通过
 ```
 
 ## 选温与闭环

@@ -19,5 +19,6 @@ uint8_t safety_monitor_extra(void);
 bool safety_monitor_faulted(void);
 bool safety_monitor_can_reset(temperature_data_t temp);
 bool safety_monitor_reset(temperature_data_t temp);
+void safety_monitor_force_reset(void);
 
 #endif
