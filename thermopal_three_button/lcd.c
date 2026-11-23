@@ -1,11 +1,13 @@
 #include "lcd.h"
 #include "board.h"
 #include "safety_monitor.h"
+#include "../timebase.h"
 
 #include <avr/pgmspace.h>
 #include <util/delay.h>
 #include <stdio.h>
 #include <string.h>
+#include "play_bow_beads.h"
 
 #define TFT_WIDTH 160u
 #define TFT_HEIGHT 128u
@@ -19,6 +21,9 @@
 #define LINE_COUNT 6u
 #define CHUNK_CHARS 6u
 #define LINE_CHUNKS (LINE_CHARS / CHUNK_CHARS)
+#define PLAY_BOW_X 112u
+#define PLAY_BOW_Y 31u
+#define PLAY_BOW_STEP_MS 175u
 
 /* Columns of a 5x7 font for the labels, status messages and numeric values. */
 static const uint8_t glyphs[][5] PROGMEM = {
@@ -47,6 +52,9 @@ static char desired_lines[LINE_COUNT][LINE_CHARS];
 static char saved_lines[LINE_COUNT][LINE_CHARS];
 static uint16_t desired_colors[LINE_COUNT];
 static uint16_t saved_colors[LINE_COUNT][LINE_CHUNKS];
+static const uint8_t play_bow_sequence[] PROGMEM = {
+    0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11
+};
 
 static void spi_write(uint8_t value)
 {
@@ -99,6 +107,24 @@ static void pixel(uint16_t color)
     spi_write((uint8_t)color);
 }
 
+static void draw_play_bow(uint8_t frame)
+{
+    window(PLAY_BOW_X, PLAY_BOW_Y, PLAY_BOW_WIDTH, PLAY_BOW_HEIGHT);
+    for (uint8_t y = 0; y < PLAY_BOW_BEAD_HEIGHT; ++y) {
+        for (uint8_t repeat = 0; repeat < PLAY_BOW_BEAD_SCALE; ++repeat) {
+            for (uint8_t x = 0; x < PLAY_BOW_BEAD_WIDTH; ++x) {
+                const uint16_t offset = (uint16_t)y * PLAY_BOW_BEAD_WIDTH + x;
+                const uint8_t shade = pgm_read_byte(&play_bow_frames[frame][offset]);
+                const uint16_t color = pgm_read_word(&play_bow_palette[shade]);
+                for (uint8_t pixel_x = 0; pixel_x < PLAY_BOW_BEAD_SCALE; ++pixel_x) {
+                    pixel(color);
+                }
+            }
+        }
+    }
+    display_deselect();
+}
+
 static uint8_t glyph_index(char c)
 {
     if (c >= '0' && c <= '9') return c - '0';
@@ -140,6 +166,17 @@ static void update_line(uint8_t index, const char *line, uint16_t color)
 void lcd_service(void)
 {
     static uint8_t next_chunk;
+    static uint8_t play_bow_step;
+    static uint32_t last_play_bow_ms;
+    const uint32_t now = timebase_millis();
+    if (now - last_play_bow_ms >= PLAY_BOW_STEP_MS) {
+        last_play_bow_ms = now;
+        if (++play_bow_step >= sizeof(play_bow_sequence)) {
+            play_bow_step = 0;
+        }
+        draw_play_bow(pgm_read_byte(&play_bow_sequence[play_bow_step]));
+        return;
+    }
     for (uint8_t scanned = 0; scanned < LINE_COUNT * LINE_CHUNKS; ++scanned) {
         const uint8_t row = next_chunk / LINE_CHUNKS;
         const uint8_t chunk = next_chunk % LINE_CHUNKS;
@@ -188,6 +225,7 @@ void lcd_init(void)
     memset(desired_lines, ' ', sizeof(desired_lines));
     command(0x29, NULL, 0);
     text(7, 8, "THERMOPAL", 9, TFT_CYAN);
+    draw_play_bow(0);
 }
 
 static void format_temperature(char *value, int16_t centi, bool valid)

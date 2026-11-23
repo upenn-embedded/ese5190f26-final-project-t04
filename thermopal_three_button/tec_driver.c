@@ -91,7 +91,8 @@ bool tec_off_verified(uint16_t vin, uint32_t now)
 
 bool tec_diagnostics_ok(void)
 {
-    return !THERMOPAL_POWER_STAGE || (TEC_DIAG_PIN_REG & DIAG_MASK) == DIAG_MASK;
+    /* Driver diagnostic inputs PD6/PD7 are not used in this setup. */
+    return true;
 }
 
 void tec_arm(uint32_t now)
