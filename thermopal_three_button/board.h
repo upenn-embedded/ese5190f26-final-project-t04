@@ -18,15 +18,16 @@
 #error "THERMOPAL_POWER_STAGE must be 0 or 1."
 #endif
 
-/* 12 V across a 100k/33k divider, AVCC = 5.00 V. Tune from board readings. */
+/* Switched 3 V across a 100k/33k divider, AVCC = 5.00 V.
+ * PC2 is about 0.74 V (ADC 152) at 3.00 V; allow 2.7-3.3 V. */
 #ifndef VIN_ADC_MIN
-#define VIN_ADC_MIN 579u
+#define VIN_ADC_MIN 137u
 #endif
 #ifndef VIN_ADC_MAX
-#define VIN_ADC_MAX 640u
+#define VIN_ADC_MAX 168u
 #endif
 #ifndef VIN_ADC_OFF_MAX
-#define VIN_ADC_OFF_MAX 100u
+#define VIN_ADC_OFF_MAX 25u
 #endif
 
 #if VIN_ADC_OFF_MAX >= VIN_ADC_MIN || VIN_ADC_MIN > VIN_ADC_MAX || VIN_ADC_MAX > 1023
