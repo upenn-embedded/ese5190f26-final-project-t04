@@ -7,7 +7,7 @@
 #include <util/delay.h>
 #include <stdio.h>
 #include <string.h>
-#include "play_bow_beads.h"
+#include "naiwa_sprites.h"
 
 #define TFT_WIDTH 160u
 #define TFT_HEIGHT 128u
@@ -15,15 +15,19 @@
 #define TFT_WHITE 0xFFFFu
 #define TFT_CYAN  0x07FFu
 #define TFT_GREEN 0x07E0u
-#define TFT_RED   0xF800u
 #define TFT_YELLOW 0xFFE0u
+#define TFT_CORAL 0xFC0Eu
+#define TFT_ICE 0x967Fu
+#define TFT_AMBER 0xFE48u
 #define LINE_CHARS 24u
 #define LINE_COUNT 6u
 #define CHUNK_CHARS 6u
 #define LINE_CHUNKS (LINE_CHARS / CHUNK_CHARS)
-#define PLAY_BOW_X 112u
-#define PLAY_BOW_Y 31u
-#define PLAY_BOW_STEP_MS 175u
+#define SHORT_LINE_CHARS 17u
+#define NAIWA_X 111u
+#define NAIWA_Y 36u
+#define NAIWA_SCALE 2u
+#define NAIWA_PIXELS (NAIWA_SIDE * NAIWA_SCALE)
 
 /* Columns of a 5x7 font for the labels, status messages and numeric values. */
 static const uint8_t glyphs[][5] PROGMEM = {
@@ -52,9 +56,7 @@ static char desired_lines[LINE_COUNT][LINE_CHARS];
 static char saved_lines[LINE_COUNT][LINE_CHARS];
 static uint16_t desired_colors[LINE_COUNT];
 static uint16_t saved_colors[LINE_COUNT][LINE_CHUNKS];
-static const uint8_t play_bow_sequence[] PROGMEM = {
-    0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11
-};
+static uint8_t next_text_chunk;
 
 static void spi_write(uint8_t value)
 {
@@ -107,22 +109,150 @@ static void pixel(uint16_t color)
     spi_write((uint8_t)color);
 }
 
-static void draw_play_bow(uint8_t frame)
+/* The display reads application state. It never changes the control state. */
+typedef enum {
+    MASCOT_IDLE, MASCOT_WAIT, MASCOT_SET, MASCOT_HEAT, MASCOT_COOL,
+    MASCOT_READY, MASCOT_FAULT
+} mascot_scene_t;
+enum { ICON_NONE, ICON_HEAT, ICON_COOL, ICON_FAULT, ICON_SIDE = 7u };
+
+static const uint8_t mascot_icons[][ICON_SIDE] PROGMEM = {
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+    {0x12, 0x24, 0x24, 0x12, 0x09, 0x09, 0x12},
+    {0x08, 0x2A, 0x1C, 0x7F, 0x1C, 0x2A, 0x08},
+    {0x08, 0x1C, 0x14, 0x36, 0x36, 0x77, 0x7F}
+};
+static mascot_scene_t mascot_scene;
+static uint32_t mascot_since;
+static bool celebrated_target;
+
+/* Write one logical sprite row so control and sampling get another loop turn. */
+static void draw_mascot_strip(uint8_t pose, uint8_t palette, uint8_t row)
 {
-    window(PLAY_BOW_X, PLAY_BOW_Y, PLAY_BOW_WIDTH, PLAY_BOW_HEIGHT);
-    for (uint8_t y = 0; y < PLAY_BOW_BEAD_HEIGHT; ++y) {
-        for (uint8_t repeat = 0; repeat < PLAY_BOW_BEAD_SCALE; ++repeat) {
-            for (uint8_t x = 0; x < PLAY_BOW_BEAD_WIDTH; ++x) {
-                const uint16_t offset = (uint16_t)y * PLAY_BOW_BEAD_WIDTH + x;
-                const uint8_t shade = pgm_read_byte(&play_bow_frames[frame][offset]);
-                const uint16_t color = pgm_read_word(&play_bow_palette[shade]);
-                for (uint8_t pixel_x = 0; pixel_x < PLAY_BOW_BEAD_SCALE; ++pixel_x) {
-                    pixel(color);
-                }
+    const uint8_t *data = &naiwa_poses[pose][(uint16_t)row * NAIWA_ROW_BYTES];
+    window(NAIWA_X, NAIWA_Y + row * NAIWA_SCALE, NAIWA_PIXELS, NAIWA_SCALE);
+    for (uint8_t repeat = 0; repeat < NAIWA_SCALE; ++repeat) {
+        for (uint8_t x = 0; x < NAIWA_ROW_BYTES; ++x) {
+            const uint8_t pair = pgm_read_byte(data + x);
+            const uint16_t left = pgm_read_word(&naiwa_palettes[palette][pair >> 4]);
+            const uint16_t right = pgm_read_word(&naiwa_palettes[palette][pair & 0x0Fu]);
+            pixel(left);
+            pixel(left);
+            pixel(right);
+            pixel(right);
+        }
+    }
+    display_deselect();
+}
+
+static void draw_mascot_icon(uint8_t icon, uint16_t color)
+{
+    window(128u, 20u, ICON_SIDE * NAIWA_SCALE, ICON_SIDE * NAIWA_SCALE);
+    for (uint8_t y = 0; y < ICON_SIDE; ++y) {
+        const uint8_t bits = pgm_read_byte(&mascot_icons[icon][y]);
+        for (uint8_t repeat = 0; repeat < NAIWA_SCALE; ++repeat) {
+            for (uint8_t x = 0; x < ICON_SIDE; ++x) {
+                const uint16_t shade = bits & _BV(ICON_SIDE - 1u - x) ? color : TFT_BLACK;
+                pixel(shade);
+                pixel(shade);
             }
         }
     }
     display_deselect();
+}
+
+static void service_mascot(uint32_t now)
+{
+    static uint8_t drawn_pose = UINT8_MAX;
+    static uint8_t drawn_icon = UINT8_MAX;
+    static uint8_t next_row;
+    uint8_t pose = NAIWA_IDLE;
+    uint8_t palette = NAIWA_GOLD;
+    uint8_t icon = ICON_NONE;
+    uint16_t accent = TFT_BLACK;
+    const uint32_t elapsed = now - mascot_since;
+
+    switch (mascot_scene) {
+        case MASCOT_IDLE:
+            if (elapsed >= 8170u) mascot_since = now;
+            else if (elapsed >= 8000u) pose = NAIWA_BLINK;
+            break;
+        case MASCOT_WAIT:
+            break;
+        case MASCOT_SET:
+            if (elapsed < 650u) pose = NAIWA_THINK;
+            break;
+        case MASCOT_HEAT:
+            pose = elapsed >= 140u && elapsed < 570u ? NAIWA_HEAT_PAT : NAIWA_HEAT_REST;
+            palette = NAIWA_HEAT;
+            icon = ICON_HEAT;
+            accent = TFT_CORAL;
+            break;
+        case MASCOT_COOL:
+            pose = ((elapsed >= 120u && elapsed < 280u) || (elapsed >= 420u && elapsed < 600u))
+                       ? NAIWA_COOL_SHIVER : NAIWA_COOL_REST;
+            palette = NAIWA_COOL;
+            icon = ICON_COOL;
+            accent = TFT_ICE;
+            break;
+        case MASCOT_READY:
+            pose = NAIWA_READY;
+            break;
+        case MASCOT_FAULT:
+            pose = NAIWA_FAULT;
+            icon = ICON_FAULT;
+            accent = TFT_AMBER;
+            break;
+    }
+    if (pose != drawn_pose) {
+        drawn_pose = pose;
+        next_row = 0;
+    }
+    if (icon != drawn_icon) {
+        draw_mascot_icon(icon, accent);
+        drawn_icon = icon;
+    } else if (next_row < NAIWA_SIDE) {
+        draw_mascot_strip(drawn_pose, palette, next_row++);
+    }
+}
+
+static void update_mascot(const system_t *system, bool temp_ready, bool power_ready, bool at_target)
+{
+    static bool have_settings;
+    static settings_t previous;
+    const settings_t *settings = &system->settings;
+    const bool setting_changed = have_settings && (previous.mode != settings->mode ||
+        previous.target_valid != settings->target_valid ||
+        (settings->target_valid && previous.target_centi != settings->target_centi));
+    previous = *settings;
+    have_settings = true;
+    const uint32_t now = timebase_millis();
+    mascot_scene_t next = MASCOT_IDLE;
+
+    if (system->state != STATE_RUNNING) celebrated_target = false;
+    if (system->state == STATE_FAULT) {
+        next = MASCOT_FAULT;
+        if (mascot_scene != MASCOT_FAULT) next_text_chunk = 4u * LINE_CHUNKS;
+    } else if (system->state == STATE_RUNNING && power_ready) {
+        next = settings->mode == MODE_HEATING ? MASCOT_HEAT : MASCOT_COOL;
+        if (!celebrated_target && at_target) {
+            celebrated_target = true;
+            next = MASCOT_READY;
+        } else if (mascot_scene == MASCOT_READY && now - mascot_since < 750u) {
+            next = MASCOT_READY;
+        }
+    } else if (system->state == STATE_RUNNING || !temp_ready) {
+        next = MASCOT_WAIT;
+    } else if (setting_changed || (mascot_scene == MASCOT_SET && now - mascot_since < 670u)) {
+        next = MASCOT_SET;
+    }
+    if (next != mascot_scene || (next == MASCOT_SET && setting_changed)) {
+        /* Returning from the celebration shows the thermal resting pose. */
+        const bool resume = mascot_scene == MASCOT_READY &&
+                            (next == MASCOT_HEAT || next == MASCOT_COOL);
+        mascot_scene = next;
+        mascot_since = resume ? now - 600u : now;
+    }
 }
 
 static uint8_t glyph_index(char c)
@@ -157,7 +287,8 @@ static void text(uint8_t x, uint8_t y, const char *line, uint8_t length, uint16_
 
 static void update_line(uint8_t index, const char *line, uint16_t color)
 {
-    const uint8_t length = strlen(line);
+    size_t length = strlen(line);
+    if (length > LINE_CHARS) length = LINE_CHARS;
     memcpy(desired_lines[index], line, length);
     memset(desired_lines[index] + length, ' ', LINE_CHARS - length);
     desired_colors[index] = color;
@@ -165,35 +296,29 @@ static void update_line(uint8_t index, const char *line, uint16_t color)
 
 void lcd_service(void)
 {
-    static uint8_t next_chunk;
-    static uint8_t play_bow_step;
-    static uint32_t last_play_bow_ms;
-    const uint32_t now = timebase_millis();
-    if (now - last_play_bow_ms >= PLAY_BOW_STEP_MS) {
-        last_play_bow_ms = now;
-        if (++play_bow_step >= sizeof(play_bow_sequence)) {
-            play_bow_step = 0;
-        }
-        draw_play_bow(pgm_read_byte(&play_bow_sequence[play_bow_step]));
-        return;
-    }
+    /* Keep long fault messages beneath the artwork and temperatures to its left. */
     for (uint8_t scanned = 0; scanned < LINE_COUNT * LINE_CHUNKS; ++scanned) {
-        const uint8_t row = next_chunk / LINE_CHUNKS;
-        const uint8_t chunk = next_chunk % LINE_CHUNKS;
+        const uint8_t row = next_text_chunk / LINE_CHUNKS;
+        const uint8_t chunk = next_text_chunk % LINE_CHUNKS;
         const uint8_t offset = chunk * CHUNK_CHARS;
+        const uint8_t limit = row < 4u ? SHORT_LINE_CHARS : LINE_CHARS;
+        next_text_chunk = (next_text_chunk + 1u) % (LINE_COUNT * LINE_CHUNKS);
+        if (offset >= limit) continue;
+        const uint8_t remaining = limit - offset;
+        const uint8_t length = remaining < CHUNK_CHARS ? remaining : CHUNK_CHARS;
         const char *desired = desired_lines[row] + offset;
         char *saved = saved_lines[row] + offset;
-        next_chunk = (next_chunk + 1u) % (LINE_COUNT * LINE_CHUNKS);
-        if (memcmp(desired, saved, CHUNK_CHARS) == 0 &&
+        if (memcmp(desired, saved, length) == 0 &&
             (saved_colors[row][chunk] == desired_colors[row] ||
-             memcmp(desired, "      ", CHUNK_CHARS) == 0)) {
+             memcmp(desired, "      ", length) == 0)) {
             continue;
         }
-        text(7u + offset * 6u, 26u + row * 16u, desired, CHUNK_CHARS, desired_colors[row]);
-        memcpy(saved, desired, CHUNK_CHARS);
+        text(7u + offset * 6u, 26u + row * 16u, desired, length, desired_colors[row]);
+        memcpy(saved, desired, length);
         saved_colors[row][chunk] = desired_colors[row];
         return;
     }
+    service_mascot(timebase_millis());
 }
 
 void lcd_init(void)
@@ -225,7 +350,6 @@ void lcd_init(void)
     memset(desired_lines, ' ', sizeof(desired_lines));
     command(0x29, NULL, 0);
     text(7, 8, "THERMOPAL", 9, TFT_CYAN);
-    draw_play_bow(0);
 }
 
 static void format_temperature(char *value, int16_t centi, bool valid)
@@ -255,6 +379,7 @@ static const char *fault_text(uint8_t faults, uint8_t extra)
 void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready,
                 bool power_ready, bool at_target, uint8_t faults, uint8_t extra_faults)
 {
+    update_mascot(system, temp_ready, power_ready, at_target);
     char line[LINE_CHARS + 1u];
     char value[9];
     format_temperature(value, temp.plate_centi_c, temp.plate_valid);
@@ -269,20 +394,21 @@ void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready
     format_temperature(value, temp.fin_centi_c, temp.fin_valid);
     snprintf(line, sizeof(line), "FIN: %s C", value);
     update_line(2, line, TFT_WHITE);
-    update_line(3, system->settings.mode == MODE_HEATING ?
-                "MODE: HEATING" : "MODE: COOLING", TFT_CYAN);
+    const bool heating = system->settings.mode == MODE_HEATING;
+    update_line(3, heating ? "MODE: HEATING" : "MODE: COOLING", heating ? TFT_CORAL : TFT_ICE);
 
-    const char *detail = THERMOPAL_POWER_STAGE ? "" : "USB TEST";
-    const char *status = "STATUS: OFF";
+    const char *detail = THERMOPAL_POWER_STAGE ?
+                         (system->settings.target_valid ? "PRESS START" : "SET TARGET") : "USB TEST";
+    const char *status = "STATUS: STANDBY";
     uint16_t color = TFT_WHITE;
     if (system->state == STATE_FAULT) {
         status = "STATUS: FAULT";
-        color = TFT_RED;
+        color = TFT_AMBER;
         detail = fault_text(faults, extra_faults);
     } else if (system->state == STATE_RUNNING) {
         status = power_ready && at_target ? "STATUS: AT TARGET" : "STATUS: RUNNING";
         color = TFT_GREEN;
-        if (!power_ready) detail = "WAIT VIN";
+        detail = power_ready ? (THERMOPAL_POWER_STAGE ? "" : "USB TEST") : "WAIT VIN";
     } else if (!temp_ready) {
         detail = "WAIT SENSOR";
     }
