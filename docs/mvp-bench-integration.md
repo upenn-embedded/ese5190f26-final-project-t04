@@ -12,10 +12,19 @@ We used the low-power, no-H-bridge build on an ATmega328PB. The integrated bench
 
 ## November 23 recordings
 
-- **20 °C target.** The recorded display shows the button operation, then `AT TARGET` near the setpoint. At about 29.6 s of the original recording, it shows **20.0 °C / BRIDGE FAULT**. At 31.8 s the DMM reads **331.47 mV** and the TEC supply reads **0.001 A**, supporting power removal. In this build the bridge fault at the setpoint is the deliberate stop condition. [Setpoint stop in firmware](../thermopal_three_button/main.c)
-- **15 °C target.** The plate display drops from **19.9 °C** at about 4.0 s to **17.9 °C** at 115.2 s of the original recording, a drop of 2.0 °C over about **1 min 51 s**. At about 11.9 s of the original recording, the DMM reads **2.6102 V** and the TEC supply reads **1.006 A**. At about 115.2 s the TFT shows **VIN FAULT**. At about 118 s the DMM reads **0.5895 V** and the TEC supply reads **0.001 A**. The run establishes shutdown near the configured 18 °C cold limit. The TFT gives VIN fault precedence over the plate-cold message when both are latched. With the documented divider and a nominal 5 V ADC reference, 0.5895 V at the switched node would be about 30 ADC counts. The bench build expects at most 25 counts after relay release, so the residual voltage could explain the VIN message. The original trigger would require a synchronized PC2/PB0 trace and a record of the latched fault bits. [VIN check](../thermopal_three_button/tec_driver.c) · [Cold-limit logic](../thermopal_three_button/safety_monitor.c) · [18 °C setting](../app_config.h) · [TFT fault priority](../thermopal_three_button/lcd.c)
+### Test 1 · 20 °C setpoint cutoff
 
-[Watch the edited demonstration](../videos/mvp/cooling-and-cutoff.mp4). The 1 min 24 s edit shows the elapsed time and full duration of each source recording (32.9 s and 1 min 58.5 s). Only the waits from 17.7–27.3 s in the 20 °C run and 16.0–96.0 s in the 15 °C run are played at 2×. The 20-second approach to the second cutoff, including the TFT fault transition, plays at 1×. The footer lists bench supply setpoints. Camera moves and room audio were omitted.
+The recorded display shows the button operation, then `AT TARGET` near the setpoint. At about 29.6 s of the original recording, it shows **20.0 °C / BRIDGE FAULT**. At 31.8 s the DMM reads **331.47 mV** and the TEC supply reads **0.001 A**, supporting power removal. In this build the bridge fault at the setpoint is the deliberate stop condition. [Setpoint stop in firmware](../thermopal_three_button/main.c)
+
+[Watch Test 1 · 0:17](../videos/mvp/cooling-and-cutoff.mp4). Original recording length is **32.9 s**. The wait from 17.7–27.3 s plays at 2×.
+
+### Test 2 · Shutdown near the cold limit
+
+With a 15 °C target, the plate display drops from **19.9 °C** at about 4.0 s to **17.9 °C** at 115.2 s of the original recording, a drop of 2.0 °C over about **1 min 51 s**. At about 11.9 s of the original recording, the DMM reads **2.6102 V** and the TEC supply reads **1.006 A**. At about 115.2 s the TFT shows **VIN FAULT**. At about 118 s the DMM reads **0.5895 V** and the TEC supply reads **0.001 A**. The run establishes shutdown near the configured 18 °C cold limit. The TFT gives VIN fault precedence over the plate-cold message when both are latched. With the documented divider and a nominal 5 V ADC reference, 0.5895 V at the switched node would be about 30 ADC counts. The bench build expects at most 25 counts after relay release, so the residual voltage could explain the VIN message. The original trigger would require a synchronized PC2/PB0 trace and a record of the latched fault bits. [VIN check](../thermopal_three_button/tec_driver.c) · [Cold-limit logic](../thermopal_three_button/safety_monitor.c) · [18 °C setting](../app_config.h) · [TFT fault priority](../thermopal_three_button/lcd.c)
+
+[Watch Test 2 · 1:07](../videos/mvp/low-temperature-shutdown.mp4). Original recording length is **1 min 58.5 s**. The wait from 16.0–96.0 s plays at 2×. The final approach and TFT fault transition play at 1×.
+
+Both videos show the original recording clock, playback speed and bench supply setpoints. Camera moves and room audio were omitted.
 
 ## Demo scope
 

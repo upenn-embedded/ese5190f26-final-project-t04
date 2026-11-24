@@ -254,10 +254,26 @@ The NTC input board and relay protection circuit are ready for the next round of
 
 ## MVP Demo
 
-We integrated the three-button controls, two temperature inputs, TFT and relay-switched TEC on one ATmega328PB. With the 20 °C target, cooling reached **20.0 °C** and the no-bridge firmware stopped the TEC. With a 15 °C target, the plate reading fell from **19.9 °C** to **17.9 °C** over about **1 min 51 s** of source footage, when the TFT displayed `VIN FAULT`. In both runs the TEC supply read **0.001 A** after shutdown. [Test readings and wiring](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/mvp-bench-integration.md).
+We integrated the three-button controls, two temperature inputs, TFT and relay-switched TEC on one ATmega328PB. The two bench runs below used the fixed cooling polarity.
 
-[![Watch the ThermoPal cooling and cutoff demonstration](images/mvp/cooling-and-cutoff-preview.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/cooling-and-cutoff.mp4)
+### Test 1 · 20 °C setpoint cutoff
 
-[Watch on GitHub (1:24, original recording clock)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/cooling-and-cutoff.mp4) · [Download MP4](https://github.com/upenn-embedded/ese5190f26-final-project-t04/raw/refs/heads/main/videos/mvp/cooling-and-cutoff.mp4) · [Bench wiring diagram](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/mvp/bench-wiring.svg)
+The plate reached **20.0 °C**. The no-bridge firmware displayed `BRIDGE FAULT` and stopped the TEC. The TEC supply read **0.001 A** after shutdown.
+
+[![Test 1 preview showing 20.0 °C at cutoff and 0.001 A after shutdown](images/mvp/cooling-and-cutoff-preview.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/cooling-and-cutoff.mp4)
+
+[Watch Test 1 · 0:17](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/cooling-and-cutoff.mp4) · [Download Test 1](https://github.com/upenn-embedded/ese5190f26-final-project-t04/raw/refs/heads/main/videos/mvp/cooling-and-cutoff.mp4)
+
+### Test 2 · Shutdown near the cold limit
+
+With a **15 °C** target, the plate cooled from **19.9 °C** to **17.9 °C** over about **1 min 51 s** of source footage. The TFT displayed `VIN FAULT` and the TEC supply read **0.001 A** after shutdown.
+
+[![Test 2 preview showing 17.9 °C, VIN FAULT and 0.001 A after shutdown](images/mvp/low-temperature-shutdown-preview.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/low-temperature-shutdown.mp4)
+
+[Watch Test 2 · 1:07](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/low-temperature-shutdown.mp4) · [Download Test 2](https://github.com/upenn-embedded/ese5190f26-final-project-t04/raw/refs/heads/main/videos/mvp/low-temperature-shutdown.mp4)
+
+### Demo setup
 
 We will demonstrate fixed-direction cooling with the current-limited bench supply. The 12 V channel powers the controller, fan and K1 coil. A separate 3 V channel supplies the TEC through K1. This covers part of HRS-01 and demonstrates display, button and cutoff behavior relevant to SRS-03/04/05. Adapter operation, automatic direction reversal and closed-loop temperature hold remain to be verified.
+
+[Test readings and original timestamps](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/mvp-bench-integration.md) · [Bench wiring diagram](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/mvp/bench-wiring.svg)
