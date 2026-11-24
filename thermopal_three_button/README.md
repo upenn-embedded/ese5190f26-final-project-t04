@@ -6,9 +6,21 @@ ATmega328PB Xplained Mini（16 MHz）上的独立固件入口。实现双 NTC、
 
 打开已有的 `5190-final.X` 项目，将它设为主项目，连接 ATmega328PB Xplained Mini，然后点击 **Make and Program Device**。项目以本目录的 `main.c` 为唯一程序入口，同时编译其他模块和仓库根目录的 `temperature.c`、`safety.c`、`timebase.c`、`uart.c`。MPLAB X 自动生成并烧录固件，无需手动选择编译产物。
 
-项目使用 XC8、16 MHz 时钟，`THERMOPAL_POWER_STAGE` 默认值为 1。固件启用完整的继电器、PWM、方向控制、传感器检查和保护功能。若只连接按钮和显示屏，仍能检查上电显示，但缺少两路 NTC 时会进入传感器故障状态，无法验证启动控制。接入功率级前，用限流台式电源和额定假负载核对接线与保护动作。
+项目使用 XC8、16 MHz 时钟。MPLAB X 默认编译 **12 V 有 H 桥版**。编译 **3 V 无桥台架版**时，在 XC8 的预处理器宏中设置 `THERMOPAL_BENCH_NO_BRIDGE=1`。两种配置都把 `THERMOPAL_POWER_STAGE` 保持为 1。
 
-如需在命令行只编译、不烧录，可在仓库根目录运行 `.\thermopal_three_button\build.cmd`。若编译器安装路径不同，在终端设置 `THERMOPAL_XC8` 和 `THERMOPAL_DFP`。
+- **3 V 无桥台架**：TEC 直接接在 K1 后，先核对 TEC 极性与屏幕所选模式一致。到目标后释放 K1 并锁存 `BRIDGE FAULT`。
+- **12 V 有桥整机**：K1 给 H 桥供电，固件读取 DIAGA/DIAGB，PWM 控制 TEC。到目标后按现有回差继续维持。接 TEC 前用限流电源和假负载确认极性、供电和断电。
+
+两种配置的 VIN 门限见 `board.h`。上电前核对接法，台架确认 PC2 实读和两路温度传感器读数。
+
+在 Windows 仓库根目录选择配置。以下命令只编译：
+
+```bat
+.\thermopal_three_button\build.cmd bench-no-bridge
+.\thermopal_three_button\build.cmd product-hbridge
+```
+
+输出为 `thermopal-bench-no-bridge.hex` 或 `thermopal-product-hbridge.hex`，都在本目录。若编译器安装路径不同，在终端设置 `THERMOPAL_XC8` 和 `THERMOPAL_DFP`。
 
 ## 按钮与状态
 
@@ -24,7 +36,8 @@ ATmega328PB Xplained Mini（16 MHz）上的独立固件入口。实现双 NTC、
 stateDiagram-v2
     [*] --> OFF
     OFF --> RUNNING: START 且通过检查
-    RUNNING --> RUNNING: 到温后继续维持
+    RUNNING --> RUNNING: 有桥版到温后继续维持
+    RUNNING --> FAULT: 无桥台架到温
     RUNNING --> OFF: CANCEL
     OFF --> FAULT: 检出故障
     RUNNING --> FAULT: 检出故障
@@ -40,7 +53,7 @@ stateDiagram-v2
 | 20°C | 20 → 25 → 30 → 35 → 40 → 45 → 50 → 20 | 20 → 15 → 10 → 5 → 0 → 20 |
 | 34°C | 35 → 40 → 45 → 50 → 35 | 30 → 25 → 20 → 15 → 10 → 5 → 0 → 30 |
 
-控制以 PLATE 为反馈，每 50 ms 更新。到达目标时停止 PWM，温度向需要加热或制冷的方向偏离 0.5°C 时自动恢复。当偏差在 ±0.5°C 内，LCD 可以显示 `AT TARGET`，主状态仍是 RUNNING。即使目标无法达到，也继续在当前模式下控制，直到取消或遇到保护条件。0°C 是可选档位，PLATE 或 FIN 降到 18°C 时会停止驱动并锁存 FAULT。
+控制以 PLATE 为反馈，每 50 ms 更新。有桥版到达目标时停止 PWM，温度向需要加热或制冷的方向偏离 0.5°C 时自动恢复。无桥台架在实际达到或越过目标时释放 K1。若按 START 时已达到目标，无桥台架不会吸合 K1。当偏差在 ±0.5°C 内，LCD 可以显示 `AT TARGET`，主状态仍是 RUNNING。即使目标无法达到，也继续在当前模式下控制，直到取消或遇到保护条件。0°C 是可选档位，PLATE 或 FIN 降到 18°C 时会停止驱动并锁存 FAULT。
 
 ## 奶蛙显示
 
@@ -76,10 +89,10 @@ stateDiagram-v2
 
 ## 功率保护
 
-- START 先检查温度和换向条件，接通继电器后等待 VIN_SW 建立，再检查两路 DIAG 并允许 PWM。16 MHz 下 Timer1 输出 10 kHz，默认逐步升到最多 20%。配置上限为 50%。占空比限制平均输出，台架仍须检查 TEC 导通脉冲电流。
+- START 先检查温度和换向条件，接通继电器后等待 VIN_SW 建立。有桥版检查两路 DIAG 后允许 PWM。无桥台架用 K1 直接驱动 TEC。16 MHz 下 Timer1 输出 10 kHz，默认逐步升到最多 20%。配置上限为 50%。占空比限制平均输出，台架仍须检查 TEC 导通脉冲电流。
 - CANCEL、55°C 过温、18°C 冷端保护、双 NTC 无效、超时或电气故障会切断 PWM，清零方向输出并释放 RUN。两颗硬件温控开关串在继电器线圈回路，保持独立工作。软件通过 VIN_SW 观测回路断电。风扇继续由原有独立支路供电。
-- 反向启动要求功率级关断至少 1 s，PLATE 和 FIN 都在 18–40°C 范围内，同时满足冷端保护。功率版复位后也使用这一门槛，因为上一方向未知。发生 VIN 或 DIAG 故障后，长按 SET 会在 PWM、INA、INB 保持低电平时验证继电器开关和诊断，再允许返回 OFF。
-- 台架用表核对 PC2 分压和 AVCC，记录断开及通电读数，然后按实测调整 `board.h` 中的 VIN ADC 阈值。用假负载确认极性后再接 TEC。若实际接线相反，调整 `TEC_HEAT_INA_HIGH`。驱动器的诊断上拉和接法见 [Pololu 1451](https://www.pololu.com/product/1451)。
+- 反向启动要求功率级关断至少 1 s，PLATE 和 FIN 都在 18–40°C 范围内，同时满足冷端保护。功率版复位后也使用这一门槛，因为上一方向未知。在有桥版，发生 VIN 或 DIAG 故障后，长按 SET 会在 PWM、INA、INB 保持低电平时验证继电器开关和诊断。无桥台架的到温故障通过现有复位条件后可返回 OFF，清除时 K1 保持断开。
+- 台架用表核对 PC2 分压和 AVCC，记录断开及通电读数，然后按实测调整 `board.h` 中的 VIN ADC 阈值。用假负载确认极性后再接 TEC。有桥版若输出极性相反，调整 `TEC_HEAT_INA_HIGH`。驱动器的诊断上拉和接法见 [Pololu 1451](https://www.pololu.com/product/1451)。
 
 ## 代码与验证
 
@@ -100,7 +113,7 @@ T,plate,fin,valid,mode,state,target_or_minus1,duty,root_fault,extra_fault,vin_ad
 | 测试 | 操作与预期 |
 | --- | --- |
 | USB 上电、选温及取消 | 观察初始 OFF 和空目标。用 20°C 或 34°C 的参考读数核对选温序列。长按 SET 只前进一档。先 START 再 SET 时应提示先设目标。正常 START 后按 MODE/SET 设置保持。CANCEL 后目标保留，重新 START 再次检查。 |
-| 到温与偏离 | 在 USB 台架改变 PLATE 读数，观察到达目标时显示 AT TARGET，串口 duty 归零；向需求方向偏离 0.5°C 后恢复需求，状态仍为 RUNNING。 |
+| 到温与偏离 | 在 USB 台架改变 PLATE 读数，核对共用回差。有桥版到温后 duty 归零，偏离 0.5°C 后恢复。无桥台架在目标前仍可运行，首次到达目标时确认 BRIDGE FAULT 与 K1 实际掉电。 |
 | 显示及应答 | 测量 MODE/SET/START 按键到响应的延迟以及屏幕刷新时间，检查小于 200 ms、250 ms 的项目目标；UART 同时输出时重复测量。 |
 | 假负载与换向 | 验证 RUN 接通后等待 VIN 后才有 PWM，示波器核对 10 kHz 及限幅。CANCEL 后切换模式，确认至少 1 s 且两处温度合规才允许反向。 |
 | 故障与复位 | 在假负载下分别模拟 NTC 断线、过热、冷端越界、VIN 丢失及 DIAG 低电平。记录检测到 PWM/RUN 关断的间隔和负载实际掉电，核对 100 ms 输出命令目标；确认 RESET 或清故障后没有自动启动。 |

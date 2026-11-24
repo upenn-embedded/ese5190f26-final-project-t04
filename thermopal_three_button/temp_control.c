@@ -6,7 +6,8 @@ void temp_control_update(temp_control_t *control, const settings_t *settings, in
 {
     const int16_t error = settings->mode == MODE_HEATING ?
         settings->target_centi - plate_centi : plate_centi - settings->target_centi;
-    if (error <= 0) {
+    control->target_reached = error <= 0;
+    if (control->target_reached) {
         control->demand = false;
     } else if (error >= HYSTERESIS_CENTI) {
         control->demand = true;

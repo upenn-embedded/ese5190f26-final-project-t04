@@ -1,2 +1,6 @@
 /thermopal.elf
 /thermopal.hex
+/thermopal-bench-no-bridge.elf
+/thermopal-bench-no-bridge.hex
+/thermopal-product-hbridge.elf
+/thermopal-product-hbridge.hex

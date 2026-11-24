@@ -91,8 +91,8 @@ bool tec_off_verified(uint16_t vin, uint32_t now)
 
 bool tec_diagnostics_ok(void)
 {
-    /* Driver diagnostic inputs PD6/PD7 are not used in this setup. */
-    return true;
+    return !THERMOPAL_POWER_STAGE || THERMOPAL_BENCH_NO_BRIDGE ||
+        (TEC_DIAG_PIN_REG & DIAG_MASK) == DIAG_MASK;
 }
 
 void tec_arm(uint32_t now)
@@ -144,6 +144,14 @@ uint8_t tec_check_power(uint16_t vin, uint32_t now)
 
 void tec_control(thermal_mode_t mode, bool demand)
 {
+    if (THERMOPAL_BENCH_NO_BRIDGE) {
+        /* K1 supplies the bench TEC in the direction set by its wiring. */
+        if (tec_ready()) {
+            direction_seen = true;
+            last_direction = mode;
+        }
+        return;
+    }
     if (!tec_ready() || !demand) {
         pwm_off();
         return;

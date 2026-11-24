@@ -44,6 +44,16 @@ static void enter_fault(uint32_t now)
     state_enter_fault(&system);
 }
 
+static bool bench_stop_at_target(uint32_t now)
+{
+    if (!THERMOPAL_BENCH_NO_BRIDGE || !control.target_reached) {
+        return false;
+    }
+    safety_monitor_latch_power(TEC_FAULT_DIAG);
+    enter_fault(now);
+    return true;
+}
+
 static bool only_acknowledged_faults(void)
 {
     return fault_acknowledged && system.state == STATE_OFF &&
@@ -142,6 +152,9 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
             }
             control = (temp_control_t){0};
             temp_control_update(&control, &system.settings, temp.plate_centi_c);
+            if (bench_stop_at_target(now)) {
+                break;
+            }
             tec_arm(now);
             system.notice = UI_NONE;
             system.state = STATE_RUNNING;
@@ -152,12 +165,16 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
             system.notice = UI_NONE;
             system.state = STATE_OFF;
             break;
-        case ACTION_RESET:
+        case ACTION_RESET: {
             if (reset_phase != RESET_IDLE || !safety_monitor_can_reset(temp) ||
                 !tec_off_verified(vin_adc, now)) {
                 break;
             }
-            if (safety_monitor_extra() & (FAULT_VIN | FAULT_DIAG)) {
+            const uint8_t faults = safety_monitor_extra();
+            if (THERMOPAL_BENCH_NO_BRIDGE && (faults & FAULT_DIAG)) {
+                /* K1 powers the TEC directly on this bench. A reset must not pulse it. */
+                finish_reset(temp);
+            } else if (faults & (FAULT_VIN | FAULT_DIAG)) {
                 /* Verify both relay positions while leaving INA, INB and PWM low. */
                 tec_arm(now);
                 reset_phase = RESET_CHECK_POWER;
@@ -166,6 +183,7 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
                 finish_reset(temp);
             }
             break;
+        }
         case ACTION_RESET_FORCE:
             tec_stop(now);
             control = (temp_control_t){0};
@@ -253,9 +271,11 @@ int main(void)
                 enter_fault(now);
             } else {
                 temp_control_update(&control, &system.settings, temp.plate_centi_c);
-                const bool direction_ok = tec_can_reverse(system.settings.mode, temp, now);
-                system.notice = direction_ok ? UI_NONE : UI_REVERSE;
-                tec_control(system.settings.mode, control.demand && direction_ok);
+                if (!bench_stop_at_target(now)) {
+                    const bool direction_ok = tec_can_reverse(system.settings.mode, temp, now);
+                    system.notice = direction_ok ? UI_NONE : UI_REVERSE;
+                    tec_control(system.settings.mode, control.demand && direction_ok);
+                }
             }
         }
 

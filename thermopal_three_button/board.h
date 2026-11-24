@@ -18,16 +18,27 @@
 #error "THERMOPAL_POWER_STAGE must be 0 or 1."
 #endif
 
-/* Switched 3 V across a 100k/33k divider, AVCC = 5.00 V.
- * PC2 is about 0.74 V (ADC 152) at 3.00 V; allow 2.7-3.3 V. */
+/* 0: 12 V H-bridge hardware. 1: 3 V bench with TEC directly on K1. */
+#ifndef THERMOPAL_BENCH_NO_BRIDGE
+#define THERMOPAL_BENCH_NO_BRIDGE 0
+#endif
+
+#if THERMOPAL_BENCH_NO_BRIDGE != 0 && THERMOPAL_BENCH_NO_BRIDGE != 1
+#error "THERMOPAL_BENCH_NO_BRIDGE must be 0 or 1."
+#endif
+#if THERMOPAL_BENCH_NO_BRIDGE && !THERMOPAL_POWER_STAGE
+#error "The no-bridge bench requires relay control."
+#endif
+
+/* 100k/33k divider, AVCC nominally 5 V. Verify on the selected hardware. */
 #ifndef VIN_ADC_MIN
-#define VIN_ADC_MIN 137u
+#define VIN_ADC_MIN (THERMOPAL_BENCH_NO_BRIDGE ? 95u : 579u)
 #endif
 #ifndef VIN_ADC_MAX
-#define VIN_ADC_MAX 168u
+#define VIN_ADC_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 168u : 640u)
 #endif
 #ifndef VIN_ADC_OFF_MAX
-#define VIN_ADC_OFF_MAX 25u
+#define VIN_ADC_OFF_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 25u : 100u)
 #endif
 
 #if VIN_ADC_OFF_MAX >= VIN_ADC_MIN || VIN_ADC_MIN > VIN_ADC_MAX || VIN_ADC_MAX > 1023
