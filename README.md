@@ -251,3 +251,13 @@ The NTC input board and relay protection circuit are ready for the next round of
 | Sensors, mechanical fit and demo evidence | Yiran Zhu | 6–8 h | Check both NTCs against a reference and confirm the assembled displays and controls. Fit the tray, heatsink and fan securely. Update the MVP block diagram and collect wiring photos and measurements for the demo. |
 
 **Wed Nov 25 · MVP demo.** The Friday lab schedule runs on Wednesday. Present the system diagram, firmware, working device and measured HRS/SRS results in up to 10 minutes, with 5 minutes for questions. Show the working subsystems and explain any remaining integration risks. Add the MVP section to the README and submit its PDF to Gradescope. Include a slide link if slides are used.
+
+## MVP Demo
+
+We integrated the three-button controls, two temperature inputs, TFT and relay-switched TEC on one ATmega328PB. With the 20 °C target, cooling reached **20.0 °C** and the no-bridge firmware stopped the TEC. With a 15 °C target, the plate reading fell from **19.9 °C** to **17.9 °C**, then the TFT displayed `VIN FAULT`. In both runs the TEC supply read **0.001 A** after shutdown. [Test readings and wiring](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/mvp-bench-integration.md).
+
+[![Watch the ThermoPal cooling and cutoff demonstration](images/mvp/cooling-and-cutoff-preview.jpg)](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/cooling-and-cutoff.mp4)
+
+[Watch on GitHub](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/videos/mvp/cooling-and-cutoff.mp4) · [Download MP4](https://github.com/upenn-embedded/ese5190f26-final-project-t04/raw/refs/heads/main/videos/mvp/cooling-and-cutoff.mp4) · [Bench wiring diagram](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/mvp/bench-wiring.svg)
+
+We will demonstrate fixed-direction cooling with the current-limited bench supply. The 12 V channel powers the controller, fan and K1 coil. A separate 3 V channel supplies the TEC through K1. This covers part of HRS-01 and demonstrates display, button and cutoff behavior relevant to SRS-03/04/05. Adapter operation, automatic direction reversal and closed-loop temperature hold remain to be verified.

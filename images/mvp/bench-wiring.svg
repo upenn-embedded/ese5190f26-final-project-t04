@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="585" viewBox="0 0 1080 585" role="img" aria-labelledby="title description">
+  <title id="title">ThermoPal MVP bench wiring</title>
+  <desc id="description">A fused 12 V channel supplies the buck, switched fan and K1 coil. A separate current-limited 3 V channel supplies the TEC through the normally open K1 contact. Both channels share ground.</desc>
+  <style>
+    text { font-family: system-ui, sans-serif; fill: #16263b; font-size: 19px }
+    .title { font-size: 34px; font-weight: 700 }
+    .section { font-size: 23px; font-weight: 650 }
+    .sub { font-size: 17px; fill: #435772 }
+    .pin { fill: #175886; font-weight: 650 }
+    .wire { fill: none; stroke: #304864; stroke-width: 2.5; stroke-linejoin: round }
+    .power { stroke: #9d4824 }
+    .control { stroke: #175886; stroke-dasharray: 6 4 }
+    .part { fill: #fff; stroke: #304864; stroke-width: 2.1; rx: 5 }
+    .panel { fill: #f5f8fc; stroke: #c9d5e3; rx: 12 }
+  </style>
+  <defs>
+    <path id="ground" class="wire" d="M0 0v9M-13 9h26M-9 14h18M-5 19h10" />
+    <circle id="junction" r="4.5" fill="#9d4824" />
+  </defs>
+  <rect width="1080" height="585" fill="#fff" />
+  <text class="title" x="24" y="46">ThermoPal MVP bench wiring</text>
+  <text class="sub" x="24" y="75">Fixed cooling polarity · no H-bridge · all ground symbols join the common return</text>
+
+  <rect class="panel" x="22" y="98" width="1036" height="238" />
+  <text class="section" x="44" y="132">12 V channel · controller, fan and relay coil</text>
+  <text x="45" y="204">+12 V</text>
+  <path class="wire power" d="M110 197h115m0-30v143m0-143h120m0 68h-120m0 75h120" />
+  <rect class="part" x="132" y="188" width="54" height="18" />
+  <path class="wire power" d="M132 197h54" />
+  <text class="sub" x="133" y="226">Fuse</text>
+  <use href="#junction" x="225" y="197" />
+  <use href="#junction" x="225" y="235" />
+  <rect class="part" x="345" y="147" width="186" height="40" />
+  <text x="362" y="174">Buck 12 V → 5 V</text>
+  <path class="wire" d="M531 167h56m208 0h60" />
+  <rect class="part" x="587" y="147" width="208" height="40" />
+  <text x="605" y="174">USB-A → Micro-USB</text>
+  <rect class="part" x="855" y="147" width="166" height="40" />
+  <text x="870" y="174">ATmega328PB</text>
+
+  <rect class="part" x="345" y="215" width="110" height="40" />
+  <text x="356" y="242">RXEF050</text>
+  <path class="wire power" d="M455 235h33m130 0h45" />
+  <rect class="part" x="488" y="215" width="130" height="40" />
+  <text x="508" y="242">12 V fan</text>
+  <rect class="part" x="663" y="215" width="181" height="40" />
+  <text x="677" y="242">Fan MOSFET</text>
+  <path class="wire" d="M844 235h105" />
+  <use href="#ground" x="949" y="235" />
+  <path class="wire control" d="M892 187v22H756v6" />
+  <text class="pin" x="902" y="213">PC5</text>
+
+  <rect class="part" x="345" y="290" width="175" height="40" />
+  <text x="356" y="317">NC thermostats</text>
+  <path class="wire power" d="M520 310h23m90 0h30" />
+  <rect class="part" x="543" y="290" width="90" height="40" />
+  <text x="555" y="317">K1 coil</text>
+  <rect class="part" x="663" y="290" width="181" height="40" />
+  <text x="675" y="317">Relay MOSFET</text>
+  <path class="wire control" d="M986 187v92H757v11" />
+  <text class="pin" x="918" y="271">PB0</text>
+  <path class="wire" d="M844 310h105" />
+  <use href="#ground" x="949" y="310" />
+
+  <rect class="panel" x="22" y="350" width="1036" height="208" />
+  <text class="section" x="44" y="385">3 V channel · TEC switched supply</text>
+  <text class="sub" x="45" y="411">E3631A +6 V range · 3.00 V setpoint · 1.00 A limit</text>
+  <text x="45" y="470">+3 V</text>
+  <path class="wire power" d="M107 464h151m0 0l40-20m8 20h487" />
+  <circle cx="258" cy="464" r="4.3" fill="#fff" stroke="#9d4824" stroke-width="2.5" />
+  <circle cx="304" cy="464" r="4.3" fill="#fff" stroke="#9d4824" stroke-width="2.5" />
+  <text class="sub" x="247" y="437">3</text>
+  <text class="sub" x="311" y="437">4</text>
+  <text x="201" y="505">K1 NO contact</text>
+  <text class="pin" x="383" y="446">VIN_SW</text>
+  <use href="#junction" x="554" y="464" />
+  <use href="#junction" x="685" y="464" />
+  <path class="wire power" d="M554 464v14m131-14v13" />
+  <rect class="part" x="490" y="478" width="128" height="39" />
+  <text x="512" y="505">TEC load</text>
+  <path class="wire" d="M554 517v12m131-16v16" />
+  <rect class="part" x="632" y="478" width="106" height="35" />
+  <text x="639" y="502">DMM DCV</text>
+  <use href="#ground" x="554" y="529" />
+  <use href="#ground" x="685" y="529" />
+  <rect class="part" x="793" y="442" width="162" height="45" />
+  <text x="807" y="470">100 kΩ / 33 kΩ</text>
+  <path class="wire" d="M874 487v42m81-65h33" />
+  <text class="pin" x="992" y="471">PC2</text>
+  <use href="#ground" x="874" y="529" />
+</svg>

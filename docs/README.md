@@ -5,6 +5,7 @@
 - [Sprint Review #2](../README.md#sprint-review-2) — NTC readings, firmware updates and the next lab tasks.
   - [Power and protection bench results](sprint-2-power-and-protection-evidence.md) — relay schematic, original photos, measurements and the [fan trial video](../images/sprint-2/power-and-protection/12-fan-spin-up-bench-trial.mp4).
   - [Board smoke test](../tests/board_smoke/README.md) — a standalone procedure for checking the two NTC channels.
+- [MVP Demo](../README.md#mvp-demo) — [bench wiring and results](mvp-bench-integration.md) and the [cooling and cutoff video](../videos/mvp/cooling-and-cutoff.mp4).
 - [Firmware entry point](../main.c) — project source. The standalone test programs each have their own entry point.
 
 ## Where to add new work
