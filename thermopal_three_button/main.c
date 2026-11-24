@@ -44,10 +44,11 @@ static void fan_start(void)
     }
 }
 
-static void fan_service(temperature_data_t temp)
+static void fan_service(temperature_data_t temp, uint32_t now)
 {
     /* Keep a running fan on until a valid FIN reading confirms cooldown. */
     if (system.state != STATE_RUNNING && reset_phase == RESET_IDLE &&
+        tec_off_verified(vin_adc, now) &&
         temp.fin_valid && temp.fin_centi_c <= FAN_COOLDOWN_STOP_CENTI_C) {
         FAN_PORT &= (uint8_t)~_BV(FAN_BIT);
     }
@@ -303,7 +304,7 @@ int main(void)
         }
 
         if (control_due) {
-            fan_service(temp);
+            fan_service(temp, now);
         }
 
         display_dirty |= previous_state != system.state || previous_notice != system.notice;
