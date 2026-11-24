@@ -86,7 +86,7 @@ static void spi_write(uint8_t value)
     (void)SPDR0;
 }
 
-/* The only connected display is TFT1 on PB2. PC5 is unused. */
+/* The only connected display is TFT1 on PB2. */
 static void display_select(void)
 {
     TFT1_CS_PORT &= (uint8_t)~_BV(TFT1_CS_BIT);

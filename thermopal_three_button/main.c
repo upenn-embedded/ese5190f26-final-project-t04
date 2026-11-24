@@ -13,6 +13,7 @@
 
 #define DISPLAY_PERIOD_MS 100u
 #define RESET_RELEASE_TIMEOUT_MS 200u
+#define FAN_COOLDOWN_STOP_CENTI_C 4000
 
 typedef enum { RESET_IDLE, RESET_CHECK_POWER, RESET_CHECK_OFF } reset_phase_t;
 
@@ -34,6 +35,22 @@ void watchdog_early_init(void)
 {
     MCUSR = 0;
     wdt_disable();
+}
+
+static void fan_start(void)
+{
+    if (THERMOPAL_POWER_STAGE) {
+        FAN_PORT |= _BV(FAN_BIT);
+    }
+}
+
+static void fan_service(temperature_data_t temp)
+{
+    /* Keep a running fan on until a valid FIN reading confirms cooldown. */
+    if (system.state != STATE_RUNNING && reset_phase == RESET_IDLE &&
+        temp.fin_valid && temp.fin_centi_c <= FAN_COOLDOWN_STOP_CENTI_C) {
+        FAN_PORT &= (uint8_t)~_BV(FAN_BIT);
+    }
 }
 
 static void enter_fault(uint32_t now)
@@ -155,6 +172,7 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
             if (bench_stop_at_target(now)) {
                 break;
             }
+            fan_start();
             tec_arm(now);
             system.notice = UI_NONE;
             system.state = STATE_RUNNING;
@@ -175,7 +193,10 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
                 /* K1 powers the TEC directly on this bench. A reset must not pulse it. */
                 finish_reset(temp);
             } else if (faults & (FAULT_VIN | FAULT_DIAG)) {
-                /* Verify both relay positions while leaving INA, INB and PWM low. */
+                /* Bench K1 can energize the TEC during the relay test. */
+                if (THERMOPAL_BENCH_NO_BRIDGE) {
+                    fan_start();
+                }
                 tec_arm(now);
                 reset_phase = RESET_CHECK_POWER;
                 system.notice = UI_RESET_WAIT;
@@ -214,6 +235,8 @@ static void queue_log(temperature_data_t temp)
 
 int main(void)
 {
+    FAN_PORT &= (uint8_t)~_BV(FAN_BIT);
+    FAN_DDR |= _BV(FAN_BIT);
     tec_init();
     temperature_init();
     safety_init();
@@ -277,6 +300,10 @@ int main(void)
                     tec_control(system.settings.mode, control.demand && direction_ok);
                 }
             }
+        }
+
+        if (control_due) {
+            fan_service(temp);
         }
 
         display_dirty |= previous_state != system.state || previous_notice != system.notice;

@@ -30,31 +30,34 @@ A drink can go cold during a long study session. We want to keep it warm and mak
 flowchart TD
     Buttons["MODE / SET / START-CANCEL"] -->|GPIO| MCU["ATmega328PB"]
     Sensors["Plate and fin NTCs"] -->|ADC| MCU
-    MCU -->|"SPI0 with separate chip selects"| Displays["TFT 1 face and TFT 2 status"]
+    MCU -->|SPI0| Display["TFT 1 face and status"]
+    MCU -->|PC5| FanSwitch["Fan MOSFET"]
+    FanSupply["Fused 12 V fan branch"] --> FanSwitch
+    FanSwitch --> Fan["Heatsink fan"]
     MCU -->|"PWM and direction"| Bridge["Pololu 1451 H-bridge"]
     Protection["Fused 12 V and thermostat-controlled relay"] --> Bridge
     Bridge --> TEC["Reversible TEC"]
     MCU <-->|"Level-shifted UART"| Voice["ESP32-S3 voice board"]
 ```
 
-Two NTC thermistors measure the plate and fin base through dividers and RC filters. The ATmega reads them through its ADC and drives the Pololu 1451 H-bridge with PWM. TFT 1 displays the animated face; TFT 2 displays mode, target, faults and PLATE temperature. PLATE refers to the thermal assembly. MODE selects the operating mode, SET selects a tested temperature preset, and START/CANCEL starts or cancels the selected operation. The OLED was dropped from the current design. See the [original proposal block diagram](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/proposal/diagrams/system-block-diagram.png) for the earlier layout and detailed power paths.
+Two NTC thermistors measure the plate and fin base through dividers and RC filters. The ATmega reads them through its ADC and drives the Pololu 1451 H-bridge with PWM. TFT 1 displays the animated face, mode, target, faults and PLATE temperature. PLATE refers to the thermal assembly. MODE selects the operating mode, SET selects a tested temperature preset, and START/CANCEL starts or cancels the selected operation. The OLED was dropped from the current design. See the [original proposal block diagram](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/proposal/diagrams/system-block-diagram.png) for the earlier layout and detailed power paths.
 
-#### Display and button pin assignments
+#### Display, button, and fan pin assignments
 
 | Signal | ATmega328PB GPIO |
 | --- | --- |
 | TFT 1 CS | PB2 |
-| TFT 2 CS (reserved; not connected in current firmware) | PC5 |
-| Shared TFT MOSI (SPI0) | PB3 |
-| Shared TFT SCK (SPI0) | PB5 |
-| Shared TFT D/C | PC3 |
+| Fan MOSFET control | PC5 |
+| TFT MOSI (SPI0) | PB3 |
+| TFT SCK (SPI0) | PB5 |
+| TFT D/C | PC3 |
 | Button 1: MODE | PD2 |
 | Button 2: SET | PD3 |
 | Button 3: START/CANCEL | PC4 |
 
-The current firmware uses only TFT 1 on PB2; PC5 is not configured or connected. TFT 1 uses four GPIOs excluding RESET, and the three active-low buttons use three more. The interface does not use PE0 or PB4. See [the firmware pin map](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/pinmap.h).
+The current firmware uses TFT 1 on PB2 and commands the independent fan MOSFET on PC5. PC5 also serves as I²C0 SCL and must be dedicated to the fan in this configuration. TFT 1 uses four GPIOs excluding RESET, and the three active-low buttons use three more. The interface does not use PE0 or PB4. See [the firmware pin map](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/pinmap.h).
 
-A fused 12 V / 6.67 A adapter powers the bridge and fixed-polarity fan; regulators provide 5 V for logic and audio. Two 1000 uF / 25 V low-impedance capacitors buffer the fused input before the relay. Two normally closed thermostats can open the relay coil circuit independently of firmware. An existing IRLB8721 switches the coil, with a 1N5817 flyback diode, 1 kohm gate resistor and 47 kohm gate-source pull-down. Fan and logic stay powered after cutoff. High-current paths use rated terminals and 18 AWG wire, with USB isolated from external logic power.
+A fused 12 V / 6.67 A adapter powers the bridge and fixed-polarity fan; regulators provide 5 V for logic and audio. Two 1000 uF / 25 V low-impedance capacitors buffer the fused input before the relay. Two normally closed thermostats can open the relay coil circuit independently of firmware. An existing IRLB8721 switches the coil, with a 1N5817 flyback diode, 1 kohm gate resistor and 47 kohm gate-source pull-down. The fan and logic use branches independent of the TEC relay. The fan can continue cooling the heatsink after the relay opens. High-current paths use rated terminals and 18 AWG wire, with USB isolated from external logic power.
 
 The fan comes with the TEC assembly and ventilates its heatsink below the plate. During cooling, the sink releases both heat taken from the cup and the TEC's electrical losses. We plan to keep it initially; removal depends on limited-power fan-on/off tests showing adequate temperature margin.
 
@@ -117,7 +120,7 @@ We size the supply for one TEC mode plus continuous voice. The audio branch rece
 
 ### 7. Bill of Materials (BOM)
 
-The [project BOM](https://docs.google.com/spreadsheets/d/11kOpGOFjXiqWCVX3qactPIru6UwWZ-g0PfxNl2Kbuu0/edit#gid=253149064) lists the Adafruit 1335 TEC/heatsink/fan assembly, Pololu 1451 bridge, two NTCs, two 67L060 thermostats, relay, aluminum plate and single-wall cup. The current interface uses two ST7735 TFTs and three buttons. We will reuse the kit's MCU, face TFT, buttons and UART level shifter and request the other listed modules from course inventory.
+The [project BOM](https://docs.google.com/spreadsheets/d/11kOpGOFjXiqWCVX3qactPIru6UwWZ-g0PfxNl2Kbuu0/edit#gid=253149064) lists the Adafruit 1335 TEC/heatsink/fan assembly, Pololu 1451 bridge, two NTCs, two 67L060 thermostats, relay, aluminum plate and single-wall cup. The current firmware uses one ST7735 TFT and three buttons. We will reuse the kit's MCU, face TFT, buttons and UART level shifter and request the other listed modules from course inventory.
 
 Estimated procurement is USD 173.08 for the complete system, including voice, excluding shipping and tax. It includes a MEAN WELL GST90A12-P1M 12 V / 6.67 A adapter, matching 5.5 x 2.5 mm center-positive jack and grounded C13 cord. Basic resistors, filter capacitors, tape and screws are listed as lab supplies; the relay MOSFET and diode come from our kits. A loaned compatible adapter and cord would save USD 35.17; both remain budgeted. Printing mass/colors can change after slicing. Purchases use the course form: DigiKey is approved, Amazon is for non-electronic items, and other vendors need staff approval.
 

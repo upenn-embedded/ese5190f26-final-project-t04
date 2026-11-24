@@ -26,7 +26,7 @@
 #define START_CANCEL_BUTTON_PIN_REG  PINC
 #define START_CANCEL_BUTTON_BIT      PORTC4
 
-/* One active ST7735 display on SPI0; PC5 is left unused. */
+/* One active ST7735 display on SPI0. */
 #define TFT_SPI_DDR       DDRB
 #define TFT_MOSI_BIT      PORTB3
 #define TFT_SCK_BIT       PORTB5
@@ -36,6 +36,11 @@
 #define TFT1_CS_DDR       DDRB
 #define TFT1_CS_PORT      PORTB
 #define TFT1_CS_BIT       PORTB2
+
+/* Active-high signal to the fan MOSFET, PC5 on J200-10. */
+#define FAN_DDR           DDRC
+#define FAN_PORT          PORTC
+#define FAN_BIT           PORTC5
 
 /* Relay RUN and Timer1 PWM outputs on Port B. */
 #define RELAY_RUN_DDR     DDRB

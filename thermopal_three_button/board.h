@@ -4,7 +4,7 @@
 #include "../pinmap.h"
 #include "../app_config.h"
 
-/* Active pins come from ../pinmap.h; PC5 is not configured. */
+/* Active pins come from ../pinmap.h. */
 
 #ifndef F_CPU
 #define F_CPU 16000000UL
