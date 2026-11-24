@@ -19,15 +19,34 @@
 #define TFT_CORAL 0xFC0Eu
 #define TFT_ICE 0x967Fu
 #define TFT_AMBER 0xFE48u
+#define TFT_MUTED 0x9CF3u
+#define TFT_RULE 0x2945u
 #define LINE_CHARS 24u
-#define LINE_COUNT 6u
-#define CHUNK_CHARS 6u
-#define LINE_CHUNKS (LINE_CHARS / CHUNK_CHARS)
-#define SHORT_LINE_CHARS 17u
-#define NAIWA_X 111u
-#define NAIWA_Y 36u
+#define LINE_CHUNKS 4u
+#define TEXT_LEFT 7u
+#define NAIWA_X 96u
+#define NAIWA_Y 18u
 #define NAIWA_SCALE 2u
-#define NAIWA_PIXELS (NAIWA_SIDE * NAIWA_SCALE)
+#define NAIWA_PIXEL_WIDTH (NAIWA_WIDTH * NAIWA_SCALE)
+#define FONT_WIDTH 6u
+#define FONT_HEIGHT 8u
+
+enum { LINE_CURRENT, LINE_TARGET, LINE_FIN, LINE_MODE, LINE_STATUS, LINE_DETAIL, LINE_COUNT };
+typedef struct {
+    uint8_t y;
+    uint8_t chars;
+    uint8_t scale;
+    uint8_t chunk_chars;
+} line_layout_t;
+
+static const line_layout_t layouts[LINE_COUNT] PROGMEM = {
+    [LINE_CURRENT] = {35u, 6u, 2u, 2u},
+    [LINE_TARGET]  = {57u, 14u, 1u, 6u},
+    [LINE_FIN]     = {70u, 14u, 1u, 6u},
+    [LINE_MODE]    = {83u, 14u, 1u, 6u},
+    [LINE_STATUS]  = {104u, LINE_CHARS, 1u, 6u},
+    [LINE_DETAIL]  = {117u, LINE_CHARS, 1u, 6u}
+};
 
 /* Columns of a 5x7 font for the labels, status messages and numeric values. */
 static const uint8_t glyphs[][5] PROGMEM = {
@@ -50,7 +69,8 @@ static const uint8_t glyphs[][5] PROGMEM = {
     {0x3F,0x40,0x38,0x40,0x3F}, {0x63,0x14,0x08,0x14,0x63},
     {0x07,0x08,0x70,0x08,0x07}, {0x61,0x51,0x49,0x45,0x43},
     {0x00,0x36,0x36,0x00,0x00}, {0x08,0x08,0x08,0x08,0x08}, /* : - */
-    {0x00,0x60,0x60,0x00,0x00}, {0x00,0x00,0x00,0x00,0x00}  /* . space */
+    {0x00,0x60,0x60,0x00,0x00}, {0x00,0x00,0x00,0x00,0x00}, /* . space */
+    {0x02,0x05,0x02,0x00,0x00} /* degree sign */
 };
 static char desired_lines[LINE_COUNT][LINE_CHARS];
 static char saved_lines[LINE_COUNT][LINE_CHARS];
@@ -130,7 +150,7 @@ static bool celebrated_target;
 static void draw_mascot_strip(uint8_t pose, uint8_t palette, uint8_t row)
 {
     const uint8_t *data = &naiwa_poses[pose][(uint16_t)row * NAIWA_ROW_BYTES];
-    window(NAIWA_X, NAIWA_Y + row * NAIWA_SCALE, NAIWA_PIXELS, NAIWA_SCALE);
+    window(NAIWA_X, NAIWA_Y + row * NAIWA_SCALE, NAIWA_PIXEL_WIDTH, NAIWA_SCALE);
     for (uint8_t repeat = 0; repeat < NAIWA_SCALE; ++repeat) {
         for (uint8_t x = 0; x < NAIWA_ROW_BYTES; ++x) {
             const uint8_t pair = pgm_read_byte(data + x);
@@ -147,7 +167,7 @@ static void draw_mascot_strip(uint8_t pose, uint8_t palette, uint8_t row)
 
 static void draw_mascot_icon(uint8_t icon, uint16_t color)
 {
-    window(128u, 20u, ICON_SIDE * NAIWA_SCALE, ICON_SIDE * NAIWA_SCALE);
+    window(138u, 3u, ICON_SIDE * NAIWA_SCALE, ICON_SIDE * NAIWA_SCALE);
     for (uint8_t y = 0; y < ICON_SIDE; ++y) {
         const uint8_t bits = pgm_read_byte(&mascot_icons[icon][y]);
         for (uint8_t repeat = 0; repeat < NAIWA_SCALE; ++repeat) {
@@ -211,7 +231,7 @@ static void service_mascot(uint32_t now)
     if (icon != drawn_icon) {
         draw_mascot_icon(icon, accent);
         drawn_icon = icon;
-    } else if (next_row < NAIWA_SIDE) {
+    } else if (next_row < NAIWA_HEIGHT) {
         draw_mascot_strip(drawn_pose, palette, next_row++);
     }
 }
@@ -232,7 +252,7 @@ static void update_mascot(const system_t *system, bool temp_ready, bool power_re
     if (system->state != STATE_RUNNING) celebrated_target = false;
     if (system->state == STATE_FAULT) {
         next = MASCOT_FAULT;
-        if (mascot_scene != MASCOT_FAULT) next_text_chunk = 4u * LINE_CHUNKS;
+        if (mascot_scene != MASCOT_FAULT) next_text_chunk = LINE_STATUS * LINE_CHUNKS;
     } else if (system->state == STATE_RUNNING && power_ready) {
         next = settings->mode == MODE_HEATING ? MASCOT_HEAT : MASCOT_COOL;
         if (!celebrated_target && at_target) {
@@ -262,24 +282,31 @@ static uint8_t glyph_index(char c)
     if (c == ':') return 36u;
     if (c == '-') return 37u;
     if (c == '.') return 38u;
+    if (c == '\x7F') return 40u;
     return 39u;
 }
 
-static void text(uint8_t x, uint8_t y, const char *line, uint8_t length, uint16_t color)
+static void text(uint8_t x, uint8_t y, const char *line, uint8_t length,
+                 uint8_t scale, uint16_t color)
 {
     uint8_t indices[LINE_CHARS];
     for (uint8_t i = 0; i < length; ++i) {
         indices[i] = glyph_index(line[i]);
     }
-    window(x, y, length * 6u, 8u);
-    for (uint8_t row = 0; row < 8u; ++row) {
+    window(x, y, length * FONT_WIDTH * scale, FONT_HEIGHT * scale);
+    for (uint8_t row = 0; row < FONT_HEIGHT; ++row) {
         const uint8_t row_mask = _BV(row);
-        for (uint8_t i = 0; i < length; ++i) {
-            for (uint8_t col = 0; col < 5u; ++col) {
-                const uint8_t bits = pgm_read_byte(&glyphs[indices[i]][col]);
-                pixel(bits & row_mask ? color : TFT_BLACK);
+        for (uint8_t repeat = 0; repeat < scale; ++repeat) {
+            for (uint8_t i = 0; i < length; ++i) {
+                for (uint8_t col = 0; col < 5u; ++col) {
+                    const uint8_t bits = pgm_read_byte(&glyphs[indices[i]][col]);
+                    const uint16_t shade = bits & row_mask ? color : TFT_BLACK;
+                    pixel(shade);
+                    if (scale == 2u) pixel(shade);
+                }
+                pixel(TFT_BLACK);
+                if (scale == 2u) pixel(TFT_BLACK);
             }
-            pixel(TFT_BLACK);
         }
     }
     display_deselect();
@@ -300,12 +327,14 @@ void lcd_service(void)
     for (uint8_t scanned = 0; scanned < LINE_COUNT * LINE_CHUNKS; ++scanned) {
         const uint8_t row = next_text_chunk / LINE_CHUNKS;
         const uint8_t chunk = next_text_chunk % LINE_CHUNKS;
-        const uint8_t offset = chunk * CHUNK_CHARS;
-        const uint8_t limit = row < 4u ? SHORT_LINE_CHARS : LINE_CHARS;
+        const line_layout_t *layout = &layouts[row];
+        const uint8_t chunk_chars = pgm_read_byte(&layout->chunk_chars);
+        const uint8_t offset = chunk * chunk_chars;
+        const uint8_t limit = pgm_read_byte(&layout->chars);
         next_text_chunk = (next_text_chunk + 1u) % (LINE_COUNT * LINE_CHUNKS);
         if (offset >= limit) continue;
         const uint8_t remaining = limit - offset;
-        const uint8_t length = remaining < CHUNK_CHARS ? remaining : CHUNK_CHARS;
+        const uint8_t length = remaining < chunk_chars ? remaining : chunk_chars;
         const char *desired = desired_lines[row] + offset;
         char *saved = saved_lines[row] + offset;
         if (memcmp(desired, saved, length) == 0 &&
@@ -313,7 +342,9 @@ void lcd_service(void)
              memcmp(desired, "      ", length) == 0)) {
             continue;
         }
-        text(7u + offset * 6u, 26u + row * 16u, desired, length, desired_colors[row]);
+        const uint8_t scale = pgm_read_byte(&layout->scale);
+        text(TEXT_LEFT + offset * FONT_WIDTH * scale, pgm_read_byte(&layout->y),
+             desired, length, scale, desired_colors[row]);
         memcpy(saved, desired, length);
         saved_colors[row][chunk] = desired_colors[row];
         return;
@@ -349,7 +380,12 @@ void lcd_init(void)
     memset(saved_lines, ' ', sizeof(saved_lines));
     memset(desired_lines, ' ', sizeof(desired_lines));
     command(0x29, NULL, 0);
-    text(7, 8, "THERMOPAL", 9, TFT_CYAN);
+    text(TEXT_LEFT, 5u, "THERMOPAL", 9u, 1u, TFT_CYAN);
+    text(TEXT_LEFT, 22u, "CURRENT", 7u, 1u, TFT_MUTED);
+    text(83u, 42u, "\x7F" "C", 2u, 1u, TFT_MUTED);
+    window(TEXT_LEFT, 100u, 146u, 1u);
+    for (uint8_t x = 0; x < 146u; ++x) pixel(TFT_RULE);
+    display_deselect();
 }
 
 static void format_temperature(char *value, int16_t centi, bool valid)
@@ -383,19 +419,18 @@ void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready
     char line[LINE_CHARS + 1u];
     char value[9];
     format_temperature(value, temp.plate_centi_c, temp.plate_valid);
-    snprintf(line, sizeof(line), "CURRENT: %s C", value);
-    update_line(0, line, TFT_WHITE);
+    update_line(LINE_CURRENT, value, TFT_WHITE);
     if (system->settings.target_valid) {
         snprintf(line, sizeof(line), "TARGET: %d C", system->settings.target_centi / 100);
     } else {
         strcpy(line, "TARGET: -- C");
     }
-    update_line(1, line, TFT_YELLOW);
+    update_line(LINE_TARGET, line, TFT_YELLOW);
     format_temperature(value, temp.fin_centi_c, temp.fin_valid);
     snprintf(line, sizeof(line), "FIN: %s C", value);
-    update_line(2, line, TFT_WHITE);
+    update_line(LINE_FIN, line, TFT_WHITE);
     const bool heating = system->settings.mode == MODE_HEATING;
-    update_line(3, heating ? "MODE: HEATING" : "MODE: COOLING", heating ? TFT_CORAL : TFT_ICE);
+    update_line(LINE_MODE, heating ? "MODE: HEATING" : "MODE: COOLING", heating ? TFT_CORAL : TFT_ICE);
 
     const char *detail = THERMOPAL_POWER_STAGE ?
                          (system->settings.target_valid ? "PRESS START" : "SET TARGET") : "USB TEST";
@@ -421,6 +456,6 @@ void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready
         case UI_RESET_WAIT: detail = "CHECKING RESET"; break;
         case UI_NONE: break;
     }
-    update_line(4, status, color);
-    update_line(5, detail, color);
+    update_line(LINE_STATUS, status, color);
+    update_line(LINE_DETAIL, detail, color);
 }

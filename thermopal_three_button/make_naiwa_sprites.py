@@ -1,4 +1,4 @@
-"""Convert the approved Naiwa storyboard to packed 24 x 24 AVR sprite data."""
+"""Convert the approved Naiwa storyboard to packed 32 x 40 AVR sprite data."""
 
 from pathlib import Path
 
@@ -6,7 +6,8 @@ from PIL import Image
 
 
 FOLDER = Path(__file__).resolve().parent
-SIDE = 24
+WIDTH = 32
+HEIGHT = 40
 # Crops are x, y, width, height on Naiwa's approved 1536 × 1024 storyboard.
 POSES = (
     ("IDLE", (40, 246, 201, 260), "GOLD"),
@@ -21,18 +22,17 @@ POSES = (
 )
 # Index 0 is the LCD background. The last three indices are thermal accents.
 COMMON = (
-    "000000", "211A12", "494236", "7F6846", "AD916A", "3F581F", "7D9D36",
-    "BC781E", "DD992A", "F7BA42", "FFD26A", "F8DC9F", "FFEFBE",
+    "000000", "16110F", "463026", "78523A", "AA8255", "34521D", "89B63D",
+    "C58120", "EAA023", "FFBF2E", "FFD45B", "FFE3A2", "FFFFE3",
 )
 PALETTES = {
-    "GOLD": COMMON + ("F1A83A", "FBC452", "FFE093"),
-    "HEAT": COMMON + ("E86154", "F5875B", "FBA66B"),
-    "COOL": COMMON + ("64AED9", "92C8ED", "C5DDE5"),
+    "GOLD": COMMON + ("F1A62A", "FEC749", "FFE092"),
+    "HEAT": COMMON + ("FF4F49", "FF762D", "FFAE45"),
+    "COOL": COMMON + ("398EFF", "50C9FF", "A1E7FF"),
 }
 
 
 def foreground(pixel):
-    red, green, blue = pixel
     return max(pixel) >= 65 or (max(pixel) >= 34 and max(pixel) - min(pixel) >= 16)
 
 
@@ -61,30 +61,44 @@ def rgb565(pixel):
     return ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3)
 
 
-def pack_pose(source, rect, palette):
+def palette_index(pixel, x, y, palette, theme):
+    red, green, blue = pixel
+    count = len(palette) if theme == "GOLD" else len(COMMON)
+    base = min(range(1, count), key=lambda i: sum((a - b) ** 2 for a, b in zip(pixel, palette[i])))
+    # Preserve the dark mouth and green eyes while saturating skin above the belly.
+    gold_skin = red >= 155 and red >= green and red - blue >= 27
+    blue_skin = blue >= 125 and blue - red >= 12 and green > red
+    # Color fades a little sooner near the outer silhouette than at its center.
+    color_y = y + abs(2 * x + 1 - WIDTH) // 8
+    if theme != "GOLD" and color_y < 21 and (gold_skin or blue_skin):
+        if color_y < 10:
+            return 13
+        if color_y < 16:
+            return 14
+        return 15
+    return base
+
+
+def pack_pose(source, rect, palette, theme):
     left, top, width, height = rect
     crop = source.crop((left, top, left + width, top + height))
-    scale = min(23 / width, 23 / height)
-    sprite = crop.resize((round(width * scale), round(height * scale)), Image.Resampling.LANCZOS)
-    tile = Image.new("RGB", (SIDE, SIDE))
-    tile.paste(sprite, ((SIDE - sprite.width) // 2, SIDE - sprite.height))
+    scale = min((WIDTH - 2) / width, (HEIGHT - 1) / height)
+    sprite = crop.resize((round(width * scale), round(height * scale)), Image.Resampling.BOX)
+    tile = Image.new("RGB", (WIDTH, HEIGHT))
+    tile.paste(sprite, ((WIDTH - sprite.width) // 2, HEIGHT - sprite.height))
     foreground_pixels = largest_component(
-        (x, y) for y in range(SIDE) for x in range(SIDE) if foreground(tile.getpixel((x, y)))
+        (x, y) for y in range(HEIGHT) for x in range(WIDTH) if foreground(tile.getpixel((x, y)))
     )
-    if len(foreground_pixels) < 145:
+    if len(foreground_pixels) < 350:
         raise ValueError(f"Artwork crop did not contain a full pose: {rect}")
 
     indices = []
-    for y in range(SIDE):
-        for x in range(SIDE):
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
             if (x, y) not in foreground_pixels:
                 indices.append(0)
                 continue
-            pixel = tile.getpixel((x, y))
-            # Only the head and upper body can use the tinted palette entries.
-            choices = range(1, len(palette) if y < 13 else len(COMMON))
-            closest = min(choices, key=lambda i: sum((a - b) ** 2 for a, b in zip(pixel, palette[i])))
-            indices.append(closest)
+            indices.append(palette_index(tile.getpixel((x, y)), x, y, palette, theme))
     return [(indices[i] << 4) | indices[i + 1] for i in range(0, len(indices), 2)]
 
 
@@ -101,8 +115,9 @@ def generate(source):
         "#include <avr/pgmspace.h>",
         "#include <stdint.h>",
         "",
-        "#define NAIWA_SIDE 24u",
-        "#define NAIWA_ROW_BYTES (NAIWA_SIDE / 2u)",
+        f"#define NAIWA_WIDTH {WIDTH}u",
+        f"#define NAIWA_HEIGHT {HEIGHT}u",
+        "#define NAIWA_ROW_BYTES (NAIWA_WIDTH / 2u)",
         "",
         "enum {",
     ]
@@ -112,12 +127,12 @@ def generate(source):
     for colors in channels.values():
         lines.append("    {" + ", ".join(f"0x{rgb565(pixel):04X}" for pixel in colors) + "},")
     lines.extend(("};", "",
-                  "static const uint8_t naiwa_poses[NAIWA_POSE_COUNT][NAIWA_SIDE * NAIWA_ROW_BYTES] PROGMEM = {"))
+                  "static const uint8_t naiwa_poses[NAIWA_POSE_COUNT][NAIWA_HEIGHT * NAIWA_ROW_BYTES] PROGMEM = {"))
     for name, rect, palette in POSES:
-        data = pack_pose(source, rect, channels[palette])
+        data = pack_pose(source, rect, channels[palette], palette)
         lines.append(f"    {{ /* NAIWA_{name} */")
-        for i in range(0, len(data), 12):
-            lines.append("        " + ", ".join(f"0x{byte:02X}" for byte in data[i:i + 12]) + ",")
+        for i in range(0, len(data), WIDTH // 2):
+            lines.append("        " + ", ".join(f"0x{byte:02X}" for byte in data[i:i + WIDTH // 2]) + ",")
         lines.append("    },")
     lines.extend(("};", "", "#endif", ""))
     return "\n".join(lines)
