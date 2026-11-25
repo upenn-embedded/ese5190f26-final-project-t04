@@ -36,7 +36,3 @@ Both videos show the original recording clock, playback speed and bench supply s
 ![Bench instruments showing separate buck, fan and relay checks](../images/mvp/branch-power-readings.jpg)
 
 ![Plate readings at the start and end of each manual polarity run](../images/mvp/manual-tec-polarity.jpg)
-
-## Demo scope
-
-The integrated run verifies cooling and TEC cutoff at 20 °C. For heating, swap the TEC leads with both supply outputs off, select HEATING and rehearse START and CANCEL while watching the plate reading and TEC current. The remaining power-stage checks cover shutdown latency, thermostat heat trips, the 80 W adapter and automatic reversal and hold.

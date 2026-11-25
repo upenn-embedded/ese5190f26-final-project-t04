@@ -12,7 +12,7 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t04
 
-**Review materials** · [MVP Demo](https://github.com/upenn-embedded/ese5190f26-final-project-t04#mvp-demo) · [Sprint Review #1](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-1) · [Sprint Review #2](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-2) · [Test evidence and videos](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/README.md)
+**Review materials** · [Submission PDF](README.pdf) · [MVP Demo](https://github.com/upenn-embedded/ese5190f26-final-project-t04#mvp-demo) · [Sprint Review #1](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-1) · [Sprint Review #2](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-2) · [Test evidence and videos](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/README.md)
 
 **Proposal archive** · [October 31 version](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/9e5c995b66feb53a4651dbe1ef580c26af896bb7/README.md)
 
@@ -262,9 +262,9 @@ control->target_reached = error <= 0;
 
 [Source](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/8aa5a0142d64640012aab817e5e31e4649cab250/thermopal_three_button/temp_control.c#L5-L16)
 
-### Live demo and recorded baseline
+### Demonstration and recorded results
 
-For the live heating demo, we will confirm the heating polarity and rehearse START, a rising plate reading and CANCEL with the TEC current returning to idle. The no-bridge bench uses the same controls and power path in both modes. We swap the TEC leads with the supply outputs off to change direction. The verified cooling setup is the live fallback.
+The integrated bench demonstrates one wired TEC polarity at a time. Heating and cooling share the button controls, temperature readings, display and relay cutoff. On this bench, changing direction requires swapping the TEC leads with the supply outputs off.
 
 The recorded cooling run reached **20.0 °C**. At the setpoint the bench firmware opened K1 and showed `BRIDGE FAULT`. The TEC supply then read **0.001 A**. [Setpoint stop in firmware](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/8aa5a0142d64640012aab817e5e31e4649cab250/thermopal_three_button/main.c#L57-L73)
 
