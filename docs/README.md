@@ -8,6 +8,8 @@
 - [MVP Demo](../README.md#mvp-demo) — [bench wiring and results](mvp-bench-integration.md) with separate videos for the [20 °C setpoint cutoff](../videos/mvp/cooling-and-cutoff.mp4) and [low-temperature shutdown](../videos/mvp/low-temperature-shutdown.mp4).
 - [Integrated MVP firmware](../thermopal_three_button/README.md) — build profiles, active pin map and [application entry point](../thermopal_three_button/main.c). Earlier subsystem tests are linked from their sprint sections.
 
+- [Enclosure R08 fabrication and assembly](../mechanical/r08/README.md) covers the printable files, material references, and service checks for the next hardware build.
+
 ## Sprint 2 UART captures
 
 [Startup](../images/sprint-2/f73bb9da270d9313a07c41b33f6cbc36.png) · [FIN warming](../images/sprint-2/231865377decaf727a4d8225b1023ff7.png) · [FIN peak](../images/sprint-2/31a9897f8ccf2d3fa465b165be8953c0.png) · [PLATE warming](../images/sprint-2/6fbb1b29763794f99c21bee7960ee6f9.png)

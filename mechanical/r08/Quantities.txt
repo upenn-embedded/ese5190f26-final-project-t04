@@ -1,0 +1,71 @@
+ThermoPal · R08 — quantities for ONE assembly (mm, 100% scale)
+First batch: #01–03 and #07–08, one of each.
+A and B are optional fit stages. C and D are final assembly stock.
+Each STL describes one physical part. Request repeat quantities in the order form.
+
+A — Cup rim fit samples
+  56-cup-rim-seat-sample.stl — 1 pc(s)
+  57-cup-rim-lip-sample.stl — 1 pc(s)
+
+B — Fit samples and keeper options
+  43-fit-coupon.stl — 1 pc(s)
+  45-fan-flange-keeper-x4.stl — fit sample; for final assembly select ONE of 45/54/55, FOUR of the chosen type in total
+  46-fan-width-fit-jig.stl — 1 pc(s)
+  54-fan-keeper-thin-flange-option.stl — fit sample; for final assembly select ONE of 45/54/55, FOUR of the chosen type in total
+  55-fan-keeper-thick-flange-option.stl — fit sample; for final assembly select ONE of 45/54/55, FOUR of the chosen type in total
+
+C — Final cup housing
+  01-round-pod-floor.stl — 1 pc(s)
+  02-round-vented-pod.stl — 1 pc(s)
+  03-thermal-trim.stl — 1 pc(s)
+
+D — Final electronics enclosure and assembly
+  04-naiwa-floor.stl — 1 pc(s)
+  05-naiwa-removable-face-shell.stl — 1 pc(s)
+  06-naiwa-full-rear-shell.stl — 1 pc(s)
+  07-front-tft-cassette-bezel.stl — 1 pc(s)
+  08-front-tft-carriage.stl — 1 pc(s)
+  09-left-hand-grip.stl — 1 pc(s)
+  10-right-hand-grip.stl — 1 pc(s)
+  11-left-eye.stl — 1 pc(s)
+  12-right-eye.stl — 1 pc(s)
+  13-left-pupil.stl — 1 pc(s)
+  14-smile.stl — 1 pc(s)
+  15-cream-belly.stl — 1 pc(s)
+  16-left-foot-pad.stl — 1 pc(s)
+  17-wago-sled.stl — 1 pc(s)
+  18-common-base-joiner-x2.stl — 2 pc(s)
+  19-foot-lift-x8.stl — 8 pc(s)
+  20-three-button-carrier.stl — 1 pc(s)
+  22-hmi-strut-x4.stl — 4 pc(s)
+  25-mcu-removable-shelf.stl — 1 pc(s)
+  26-power-removable-shelf.stl — 1 pc(s)
+  27-black-screen-surround.stl — 1 pc(s)
+  28-a-board-tray.stl — 1 pc(s)
+  29-k1-saddle.stl — 1 pc(s)
+  30-fuse-saddle.stl — 1 pc(s)
+  31-bridge-adapter.stl — 1 pc(s)
+  32-buck-board-seat.stl — 1 pc(s)
+  33-capacitor-saddle.stl — 1 pc(s)
+  34-power-cable-comb-x3.stl — 3 pc(s)
+  35-signal-cable-comb-x3.stl — 3 pc(s)
+  36-tft-harness-tie-plate.stl — 1 pc(s)
+  37-rear-dc-only.stl — 1 pc(s)
+  38-guide-wall-left.stl — 1 pc(s)
+  39-guide-wall-right.stl — 1 pc(s)
+  40-chassis-guide-key-x4.stl — 4 pc(s)
+  41-tray-release-pin-x4.stl — 4 pc(s)
+  42-hidden-cable-bridge.stl — 1 pc(s)
+  44-a-board-front-stop-x2.stl — 2 pc(s)
+  47-button-plunger-1.stl — 1 pc(s)
+  48-button-plunger-2.stl — 1 pc(s)
+  49-button-plunger-3.stl — 1 pc(s)
+  50-right-pupil.stl — 1 pc(s)
+  53-right-foot-pad.stl — 1 pc(s)
+
+E — Optional
+  21-rear-io-blank.stl — optional; spare blank panel or separate decorative highlight
+  51-eye-highlight-1.stl — optional; spare blank panel or separate decorative highlight
+  52-eye-highlight-2.stl — optional; spare blank panel or separate decorative highlight
+
+Final build in this list: 71 pieces, including four selected keepers; exclude test-only pieces, the spare rear panel and optional eye highlights. If usable initial fit parts match the selected variant, credit them toward the total.
