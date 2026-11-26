@@ -18,6 +18,7 @@ typedef enum { POWER_OFF, POWER_SETTLING, POWER_READY } power_t;
 static power_t power;
 static uint32_t power_changed_ms;
 static uint32_t last_off_ms;
+static bool waiting_for_vin_decay;
 static uint8_t duty_pct;
 static bool direction_seen;
 static thermal_mode_t last_direction;
@@ -131,6 +132,13 @@ uint8_t tec_check_power(uint16_t vin, uint32_t now)
     const uint32_t elapsed = now - power_changed_ms;
     const bool vin_ok = vin >= VIN_ADC_MIN && vin <= VIN_ADC_MAX;
     if (power == POWER_OFF) {
+        if (waiting_for_vin_decay) {
+            if (tec_off_verified(vin, now) || elapsed >= TEC_VIN_DISCHARGE_TIMEOUT_MS) {
+                waiting_for_vin_decay = false;
+            } else {
+                return 0;
+            }
+        }
         return elapsed >= RELAY_RELEASE_MS && vin > VIN_ADC_OFF_MAX ? TEC_FAULT_VIN : 0;
     }
     if (power == POWER_SETTLING) {
@@ -200,6 +208,8 @@ void tec_stop(uint32_t now)
     TEC_DIR_PORT &= (uint8_t)~DIRECTION_MASK;
     RELAY_RUN_PORT &= (uint8_t)~_BV(RELAY_RUN_BIT);
     if (power != POWER_OFF) {
+        /* Start the discharge window only once per powered-to-off transition. */
+        waiting_for_vin_decay = THERMOPAL_POWER_STAGE && !THERMOPAL_BENCH_NO_BRIDGE;
         power_changed_ms = now;
         last_off_ms = now;
         power = POWER_OFF;

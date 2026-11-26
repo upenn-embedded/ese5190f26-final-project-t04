@@ -45,6 +45,9 @@
 #define VIN_ADC_OFF_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 25u : 100u)
 #endif
 
+/* Bench candidate for the 12 V carrier rail to decay after K1 opens. */
+#define TEC_VIN_DISCHARGE_TIMEOUT_MS 300u
+
 #if VIN_ADC_OFF_MAX >= VIN_ADC_MIN || VIN_ADC_MIN > VIN_ADC_MAX || VIN_ADC_MAX > 1023
 #error "Invalid VIN_SW thresholds."
 #endif

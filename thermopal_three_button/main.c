@@ -14,7 +14,11 @@
 /* Periodic UI refresh, reset timeout, and safe fan stop temperature. */
 /* 界面刷新周期、复位超时及风扇安全停转温度。 */
 #define DISPLAY_PERIOD_MS 100u
+#if THERMOPAL_BENCH_NO_BRIDGE
 #define RESET_RELEASE_TIMEOUT_MS 200u
+#else
+#define RESET_RELEASE_TIMEOUT_MS (TEC_VIN_DISCHARGE_TIMEOUT_MS + NTC_SAMPLE_PERIOD_MS)
+#endif
 #define FAN_COOLDOWN_STOP_CENTI_C 4000
 
 typedef enum { RESET_IDLE, RESET_CHECK_POWER, RESET_CHECK_OFF } reset_phase_t;
