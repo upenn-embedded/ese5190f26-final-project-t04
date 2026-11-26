@@ -1,6 +1,7 @@
 #include "tec_driver.h"
 #include "board.h"
 
+/* Relay timing is measured from the last power-state transition. / 继电器定时从上次电源状态转换开始计算。 */
 #define RELAY_SETTLE_MS 40u
 #define RELAY_START_TIMEOUT_MS 100u
 #define RELAY_RELEASE_MS 50u
@@ -13,6 +14,7 @@
 #endif
 
 typedef enum { POWER_OFF, POWER_SETTLING, POWER_READY } power_t;
+/* Track power transitions and the last commanded polarity. / 记录电源状态转换及上次输出极性。 */
 static power_t power;
 static uint32_t power_changed_ms;
 static uint32_t last_off_ms;
@@ -22,6 +24,7 @@ static thermal_mode_t last_direction;
 
 static void pwm_off(void)
 {
+    /* Disconnect OC1A before zeroing duty to prevent a stray pulse. / 先断开 OC1A，再清零占空比，避免意外脉冲。 */
     TEC_PWM_PORT &= (uint8_t)~_BV(TEC_PWM_BIT);
     TCCR1A &= (uint8_t)~_BV(COM1A1);
     OCR1A = 0;
@@ -30,7 +33,7 @@ static void pwm_off(void)
 
 void tec_init(void)
 {
-    /* Clear the port latches before setting the pins to outputs. */
+    /* Clear output latches before enabling output drivers. / 启用输出驱动前先清除端口锁存值。 */
     RELAY_RUN_PORT &= (uint8_t)~_BV(RELAY_RUN_BIT);
     TEC_PWM_PORT &= (uint8_t)~_BV(TEC_PWM_BIT);
     TEC_DIR_PORT &= (uint8_t)~DIRECTION_MASK;
@@ -38,7 +41,7 @@ void tec_init(void)
     TEC_PWM_DDR |= _BV(TEC_PWM_BIT);
     TEC_DIR_DDR |= DIRECTION_MASK;
     TEC_DIAG_DDR &= (uint8_t)~DIAG_MASK;
-    TEC_DIR_PORT &= (uint8_t)~DIAG_MASK; /* Carrier supplies the diagnostic pull-ups. */
+    TEC_DIR_PORT &= (uint8_t)~DIAG_MASK; /* Carrier supplies pull-ups. / 上拉电阻由载板提供。 */
     DDRC &= (uint8_t)~_BV(DDC2);
     PORTC &= (uint8_t)~_BV(PC2);
     DIDR0 |= _BV(ADC2D);
@@ -48,12 +51,13 @@ void tec_init(void)
     TCNT1 = 0;
     ICR1 = PWM_COUNTS - 1u;
     pwm_off();
-    /* Fast PWM, TOP = ICR1, OC1A disconnected until positive duty. */
+    /* Fast PWM, TOP = ICR1; connect OC1A only at positive duty. / 快速 PWM，TOP 为 ICR1；正占空比时才连接 OC1A。 */
     TCCR1B = _BV(WGM13) | _BV(WGM12) | _BV(CS10);
 }
 
 static uint16_t read_adc(void)
 {
+    /* Wait for one blocking ADC conversion. / 等待一次阻塞式 ADC 转换完成。 */
     ADCSRA |= _BV(ADSC);
     while (ADCSRA & _BV(ADSC)) {
     }
@@ -62,7 +66,8 @@ static uint16_t read_adc(void)
 
 uint16_t tec_read_vin(void)
 {
-    /* Called after both NTC conversions; the next NTC read sets its own mux. */
+    /* Discard the first conversion after switching from NTC channels. */
+    /* 从 NTC 通道切换后丢弃首次转换结果。 */
     ADMUX = _BV(REFS0) | VIN_SW_ADC_CH;
     (void)read_adc();
     return read_adc();
@@ -70,10 +75,11 @@ uint16_t tec_read_vin(void)
 
 bool tec_can_reverse(thermal_mode_t mode, temperature_data_t temp, uint32_t now)
 {
+    /* Reusing the known direction needs no reversal delay. / 沿用已知方向时无需等待换向间隔。 */
     if (direction_seen ? mode == last_direction : !THERMOPAL_POWER_STAGE) {
         return true;
     }
-    /* After a power cycle or watchdog reset, the previous polarity is unknown. */
+    /* After power-up/watchdog reset, prior polarity is unknown. / 上电或看门狗复位后，先前极性未知。 */
     return now - last_off_ms >= TEC_REVERSE_MIN_OFF_MS &&
         temp.plate_valid && temp.fin_valid &&
         temp.plate_centi_c >= TEC_REVERSE_MIN_CENTI_C &&
@@ -84,6 +90,8 @@ bool tec_can_reverse(thermal_mode_t mode, temperature_data_t temp, uint32_t now)
 
 bool tec_off_verified(uint16_t vin, uint32_t now)
 {
+    /* A command to turn off is insufficient until relay release and VIN decay. */
+    /* 仅发出关闭命令还不够，还须等待继电器释放和 VIN 下降。 */
     return power == POWER_OFF &&
         (!THERMOPAL_POWER_STAGE ||
          (now - power_changed_ms >= RELAY_RELEASE_MS && vin <= VIN_ADC_OFF_MAX));
@@ -97,6 +105,7 @@ bool tec_diagnostics_ok(void)
 
 void tec_arm(uint32_t now)
 {
+    /* Keep PWM off while the relay settles. / 继电器稳定期间保持 PWM 关闭。 */
     pwm_off();
     if (THERMOPAL_POWER_STAGE) {
         RELAY_RUN_PORT |= _BV(RELAY_RUN_BIT);
@@ -114,6 +123,8 @@ bool tec_ready(void)
 
 uint8_t tec_check_power(uint16_t vin, uint32_t now)
 {
+    /* OFF detects a stuck supply; SETTLING waits for VIN; READY checks continuously. */
+    /* OFF 检查电源未断开；SETTLING 等待 VIN；READY 持续监测。 */
     if (!THERMOPAL_POWER_STAGE) {
         return 0;
     }
@@ -123,6 +134,7 @@ uint8_t tec_check_power(uint16_t vin, uint32_t now)
         return elapsed >= RELAY_RELEASE_MS && vin > VIN_ADC_OFF_MAX ? TEC_FAULT_VIN : 0;
     }
     if (power == POWER_SETTLING) {
+        /* Do not fault during the expected relay rise time. / 在继电器预期上升时间内不判故障。 */
         if (elapsed < RELAY_SETTLE_MS) {
             return 0;
         }
@@ -145,7 +157,7 @@ uint8_t tec_check_power(uint16_t vin, uint32_t now)
 void tec_control(thermal_mode_t mode, bool demand)
 {
     if (THERMOPAL_BENCH_NO_BRIDGE) {
-        /* K1 supplies the bench TEC in the direction set by its wiring. */
+        /* K1 powers the bench TEC; wiring fixes polarity. / K1 为台架 TEC 供电；极性由接线决定。 */
         if (tec_ready()) {
             direction_seen = true;
             last_direction = mode;
@@ -157,6 +169,7 @@ void tec_control(thermal_mode_t mode, bool demand)
         return;
     }
     if (duty_pct == 0) {
+        /* Change bridge direction only before PWM starts. / 仅在 PWM 启动前改变 H 桥方向。 */
         direction_seen = true;
         last_direction = mode;
         if (THERMOPAL_POWER_STAGE) {
@@ -166,6 +179,7 @@ void tec_control(thermal_mode_t mode, bool demand)
         }
     }
     if (duty_pct < TEC_MAX_DUTY_PCT) {
+        /* Increase duty by one percentage point per control tick. / 每个控制周期增加一个百分点。 */
         ++duty_pct;
     }
     if (THERMOPAL_POWER_STAGE) {
@@ -181,6 +195,7 @@ uint8_t tec_duty(void)
 
 void tec_stop(uint32_t now)
 {
+    /* Record off-time for the next reversal interlock. / 记录断电时间，供下次换向联锁使用。 */
     pwm_off();
     TEC_DIR_PORT &= (uint8_t)~DIRECTION_MASK;
     RELAY_RUN_PORT &= (uint8_t)~_BV(RELAY_RUN_BIT);

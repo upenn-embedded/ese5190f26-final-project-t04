@@ -3,6 +3,8 @@
 
 button_action_t state_buttons(system_t *system, uint8_t events, temperature_data_t temp)
 {
+    /* In fault state, MODE acknowledges; holding SET requests a checked reset. */
+    /* 故障状态下 MODE 确认故障；长按 SET 请求经过检查的复位。 */
     if (system->state == STATE_FAULT) {
         if (events & BUTTON_MODE) {
             system->reset_armed = false;
@@ -18,9 +20,11 @@ button_action_t state_buttons(system_t *system, uint8_t events, temperature_data
         return ACTION_NONE;
     }
     if (system->state == STATE_RUNNING) {
+        /* Only START can stop an active run. / 运行期间只有 START 可停止。 */
         return (events & BUTTON_START) ? ACTION_STOP : ACTION_NONE;
     }
-    /* Accept one event when buttons settle together: MODE, then SET, then START. */
+    /* Accept one simultaneous event: MODE, then SET, then START. */
+    /* 多键同时稳定时只处理一个事件，优先级为 MODE、SET、START。 */
     if (events & BUTTON_MODE) {
         settings_toggle_mode(&system->settings);
         system->notice = UI_NONE;
@@ -32,6 +36,8 @@ button_action_t state_buttons(system_t *system, uint8_t events, temperature_data
                 UI_NONE : UI_RANGE;
         }
     } else if (events & BUTTON_START) {
+        /* Starting requires healthy sensors, valid range, and a selected target. */
+        /* 启动要求传感器正常、温度在范围内且目标已选定。 */
         if (!temp.plate_valid || !temp.fin_valid) {
             system->notice = UI_SENSOR;
         } else if (!settings_plate_in_range(temp.plate_centi_c)) {

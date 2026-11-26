@@ -9,6 +9,8 @@
 #include <string.h>
 #include "naiwa_sprites.h"
 
+/* Panel geometry, RGB565 colors, and incremental text layout. */
+/* 屏幕尺寸、RGB565 颜色及分批更新的文字布局。 */
 #define TFT_WIDTH 160u
 #define TFT_HEIGHT 128u
 #define TFT_BLACK 0x0000u
@@ -31,6 +33,7 @@
 #define FONT_WIDTH 6u
 #define FONT_HEIGHT 8u
 
+/* Each line has a fixed region and maximum text length. / 每行文字有固定区域和最大长度。 */
 enum { LINE_CURRENT, LINE_TARGET, LINE_FIN, LINE_MODE, LINE_STATUS, LINE_DETAIL, LINE_COUNT };
 typedef struct {
     uint8_t y;
@@ -48,7 +51,7 @@ static const line_layout_t layouts[LINE_COUNT] PROGMEM = {
     [LINE_DETAIL]  = {117u, LINE_CHARS, 1u, 6u}
 };
 
-/* Columns of a 5x7 font for the labels, status messages and numeric values. */
+/* 5x7 font columns for labels, status, and values. / 标签、状态和数值使用的 5x7 字模列数据。 */
 static const uint8_t glyphs[][5] PROGMEM = {
     {0x3E,0x51,0x49,0x45,0x3E}, {0x00,0x42,0x7F,0x40,0x00}, /* 0, 1 */
     {0x42,0x61,0x51,0x49,0x46}, {0x21,0x41,0x45,0x4B,0x31},
@@ -73,6 +76,8 @@ static const uint8_t glyphs[][5] PROGMEM = {
     {0x02,0x05,0x02,0x00,0x00} /* degree sign */
 };
 static char desired_lines[LINE_COUNT][LINE_CHARS];
+/* Desired and drawn content are separate to skip unchanged chunks. */
+/* 将目标内容与已绘制内容分开，以跳过未变化的文字块。 */
 static char saved_lines[LINE_COUNT][LINE_CHARS];
 static uint16_t desired_colors[LINE_COUNT];
 static uint16_t saved_colors[LINE_COUNT][LINE_CHUNKS];
@@ -80,13 +85,14 @@ static uint8_t next_text_chunk;
 
 static void spi_write(uint8_t value)
 {
+    /* Wait for the display SPI transfer to complete. / 等待屏幕 SPI 传输完成。 */
     SPDR0 = value;
     while (!(SPSR0 & _BV(SPIF))) {
     }
     (void)SPDR0;
 }
 
-/* The only connected display is TFT1 on PB2. */
+/* The connected display is TFT1 on PB2. / 所连接的屏幕为 PB2 上的 TFT1。 */
 static void display_select(void)
 {
     TFT1_CS_PORT &= (uint8_t)~_BV(TFT1_CS_BIT);
@@ -99,6 +105,7 @@ static void display_deselect(void)
 
 static void command(uint8_t opcode, const uint8_t *data, uint8_t length)
 {
+    /* DC low sends the opcode; DC high sends its payload. / DC 低电平发送命令，高电平发送数据。 */
     display_select();
     TFT_DC_PORT &= (uint8_t)~_BV(TFT_DC_BIT);
     spi_write(opcode);
@@ -111,6 +118,8 @@ static void command(uint8_t opcode, const uint8_t *data, uint8_t length)
 
 static void window(uint8_t x, uint8_t y, uint8_t width, uint8_t height)
 {
+    /* Set an inclusive address window and enter RAM write mode. */
+    /* 设置包含末端坐标的绘制窗口，并进入显存写入模式。 */
     const uint8_t col = x + TFT_X_OFFSET;
     const uint8_t row = y + TFT_Y_OFFSET;
     const uint8_t columns[] = {0, col, 0, col + width - 1u};
@@ -125,11 +134,12 @@ static void window(uint8_t x, uint8_t y, uint8_t width, uint8_t height)
 
 static void pixel(uint16_t color)
 {
+    /* ST7735 expects RGB565 high byte first. / ST7735 要求 RGB565 高字节先发送。 */
     spi_write((uint8_t)(color >> 8));
     spi_write((uint8_t)color);
 }
 
-/* The display reads application state. It never changes the control state. */
+/* Mascot scenes mirror application state without changing it. / 吉祥物场景映射应用状态，不改变控制状态。 */
 typedef enum {
     MASCOT_IDLE, MASCOT_WAIT, MASCOT_SET, MASCOT_HEAT, MASCOT_COOL,
     MASCOT_READY, MASCOT_FAULT
@@ -146,9 +156,11 @@ static mascot_scene_t mascot_scene;
 static uint32_t mascot_since;
 static bool celebrated_target;
 
-/* Write one logical sprite row so control and sampling get another loop turn. */
+/* Draw one sprite row, then return to control/sampling. / 每次绘制一行精灵图，然后让控制和采样继续运行。 */
 static void draw_mascot_strip(uint8_t pose, uint8_t palette, uint8_t row)
 {
+    /* Each packed byte holds two 4-bit palette indices; pixels scale 2x. */
+    /* 每个数据字节包含两个 4 位调色板索引；像素放大两倍。 */
     const uint8_t *data = &naiwa_poses[pose][(uint16_t)row * NAIWA_ROW_BYTES];
     window(NAIWA_X, NAIWA_Y + row * NAIWA_SCALE, NAIWA_PIXEL_WIDTH, NAIWA_SCALE);
     for (uint8_t repeat = 0; repeat < NAIWA_SCALE; ++repeat) {
@@ -167,6 +179,8 @@ static void draw_mascot_strip(uint8_t pose, uint8_t palette, uint8_t row)
 
 static void draw_mascot_icon(uint8_t icon, uint16_t color)
 {
+    /* Expand a 7x7 monochrome icon into the TFT accent color. */
+    /* 将 7x7 单色图标放大并绘制为当前强调色。 */
     window(138u, 3u, ICON_SIDE * NAIWA_SCALE, ICON_SIDE * NAIWA_SCALE);
     for (uint8_t y = 0; y < ICON_SIDE; ++y) {
         const uint8_t bits = pgm_read_byte(&mascot_icons[icon][y]);
@@ -183,6 +197,8 @@ static void draw_mascot_icon(uint8_t icon, uint16_t color)
 
 static void service_mascot(uint32_t now)
 {
+    /* Choose pose by scene and elapsed time, then render incrementally. */
+    /* 按场景与经过时间选取姿态，再分批绘制。 */
     static uint8_t drawn_pose = UINT8_MAX;
     static uint8_t drawn_icon = UINT8_MAX;
     static uint8_t next_row;
@@ -225,6 +241,7 @@ static void service_mascot(uint32_t now)
             break;
     }
     if (pose != drawn_pose) {
+        /* A new pose restarts its row scan. / 新姿态从第一行重新绘制。 */
         drawn_pose = pose;
         next_row = 0;
     }
@@ -238,6 +255,8 @@ static void service_mascot(uint32_t now)
 
 static void update_mascot(const system_t *system, bool temp_ready, bool power_ready, bool at_target)
 {
+    /* Convert system status into a mascot scene and one-time target celebration. */
+    /* 将系统状态转为吉祥物场景，并在首次到达目标时庆祝一次。 */
     static bool have_settings;
     static settings_t previous;
     const settings_t *settings = &system->settings;
@@ -267,7 +286,7 @@ static void update_mascot(const system_t *system, bool temp_ready, bool power_re
         next = MASCOT_SET;
     }
     if (next != mascot_scene || (next == MASCOT_SET && setting_changed)) {
-        /* Returning from the celebration shows the thermal resting pose. */
+        /* Resume the thermal resting pose after celebration. / 庆祝结束后恢复冷热模式的静止姿态。 */
         const bool resume = mascot_scene == MASCOT_READY &&
                             (next == MASCOT_HEAT || next == MASCOT_COOL);
         mascot_scene = next;
@@ -277,6 +296,7 @@ static void update_mascot(const system_t *system, bool temp_ready, bool power_re
 
 static uint8_t glyph_index(char c)
 {
+    /* Unsupported characters become spaces. / 不支持的字符显示为空格。 */
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'A' && c <= 'Z') return 10u + c - 'A';
     if (c == ':') return 36u;
@@ -289,6 +309,8 @@ static uint8_t glyph_index(char c)
 static void text(uint8_t x, uint8_t y, const char *line, uint8_t length,
                  uint8_t scale, uint16_t color)
 {
+    /* Render a fixed text window, including black background pixels. */
+    /* 在固定文字窗口中绘制字形，并写入黑色背景像素。 */
     uint8_t indices[LINE_CHARS];
     for (uint8_t i = 0; i < length; ++i) {
         indices[i] = glyph_index(line[i]);
@@ -314,6 +336,8 @@ static void text(uint8_t x, uint8_t y, const char *line, uint8_t length,
 
 static void update_line(uint8_t index, const char *line, uint16_t color)
 {
+    /* Pad to full width so shortening a message erases stale characters. */
+    /* 补齐整行宽度，使较短的新消息覆盖旧文字。 */
     size_t length = strlen(line);
     if (length > LINE_CHARS) length = LINE_CHARS;
     memcpy(desired_lines[index], line, length);
@@ -323,7 +347,8 @@ static void update_line(uint8_t index, const char *line, uint16_t color)
 
 void lcd_service(void)
 {
-    /* Keep long fault messages beneath the artwork and temperatures to its left. */
+    /* Text is chunked so long messages stay below art and each call is short. */
+    /* 文字分块更新；长故障信息放在图像下方，且每次调用都较短。 */
     for (uint8_t scanned = 0; scanned < LINE_COUNT * LINE_CHUNKS; ++scanned) {
         const uint8_t row = next_text_chunk / LINE_CHUNKS;
         const uint8_t chunk = next_text_chunk % LINE_CHUNKS;
@@ -354,6 +379,8 @@ void lcd_service(void)
 
 void lcd_init(void)
 {
+    /* Reset, configure RGB565 orientation, clear panel, then draw static UI. */
+    /* 复位并设置 RGB565 与方向，清屏后绘制固定界面。 */
     display_deselect();
     TFT_SPI_DDR |= _BV(TFT_MOSI_BIT) | _BV(TFT_SCK_BIT);
     TFT1_CS_DDR |= _BV(TFT1_CS_BIT);
@@ -361,16 +388,16 @@ void lcd_init(void)
     SPCR0 = _BV(SPE) | _BV(MSTR);
     SPSR0 = _BV(SPI2X);
 
-    command(0x01, NULL, 0); /* Software reset, independent of control GPIO. */
+    command(0x01, NULL, 0); /* Software reset. / 软件复位。 */
     _delay_ms(150);
-    command(0x11, NULL, 0); /* Exit sleep. */
+    command(0x11, NULL, 0); /* Exit sleep. / 退出休眠。 */
     _delay_ms(150);
     const uint8_t rgb565 = 0x05;
     const uint8_t orientation = TFT_MADCTL;
     command(0x3A, &rgb565, 1);
     command(0x36, &orientation, 1);
-    command(0x20, NULL, 0); /* Normal color polarity. */
-    command(0x13, NULL, 0); /* Normal display mode. */
+    command(0x20, NULL, 0); /* Normal color polarity. / 正常颜色极性。 */
+    command(0x13, NULL, 0); /* Normal display mode. / 正常显示模式。 */
     _delay_ms(10);
     window(0, 0, TFT_WIDTH, TFT_HEIGHT);
     for (uint16_t i = 0; i < TFT_WIDTH * TFT_HEIGHT; ++i) {
@@ -390,6 +417,8 @@ void lcd_init(void)
 
 static void format_temperature(char *value, int16_t centi, bool valid)
 {
+    /* Display 0.01 C readings to one decimal; invalid values show dashes. */
+    /* 将 0.01 摄氏度读数显示为一位小数；无效读数显示横线。 */
     if (!valid) {
         strcpy(value, "--.-");
         return;
@@ -401,6 +430,8 @@ static void format_temperature(char *value, int16_t centi, bool valid)
 
 static const char *fault_text(uint8_t faults, uint8_t extra)
 {
+    /* Show the highest-priority fault that fits the detail line. */
+    /* 从故障中选取优先级最高的一项显示在详情行。 */
     if (faults & SAFETY_FAULT_SENSOR) return "SENSOR FAULT";
     if (faults & SAFETY_FAULT_TIMEOUT) return "SENSOR TIMEOUT";
     if (faults & SAFETY_FAULT_PLATE_HIGH) return "PLATE HOT";
@@ -415,6 +446,8 @@ static const char *fault_text(uint8_t faults, uint8_t extra)
 void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready,
                 bool power_ready, bool at_target, uint8_t faults, uint8_t extra_faults)
 {
+    /* Build desired lines; lcd_service() performs the actual SPI drawing. */
+    /* 这里只准备目标文字；实际 SPI 绘制由 lcd_service() 执行。 */
     update_mascot(system, temp_ready, power_ready, at_target);
     char line[LINE_CHARS + 1u];
     char value[9];
@@ -448,6 +481,7 @@ void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready
         detail = "WAIT SENSOR";
     }
     switch (system->notice) {
+        /* User notices override the normal detail message. / 用户提示覆盖常规详情信息。 */
         case UI_SENSOR: detail = "CHECK SENSORS"; break;
         case UI_SELECT: detail = "SET TARGET FIRST"; break;
         case UI_RANGE: detail = "PLATE RANGE 0-50 C"; break;

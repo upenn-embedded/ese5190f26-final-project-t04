@@ -2,13 +2,16 @@
 #define THERMOPAL_PLAY_BOW_BEADS_H
 
 /* 24x24 bead frames sampled from HanYang544/naiwa play_bow_00..11.png. */
-/* Source commit: e5ff4428adaca1cfbdf90f26004951de290faa6e */
+/* 从 HanYang544/naiwa 的 play_bow_00..11.png 采样的 24x24 珠子动画帧。 */
+/* Source commit / 来源提交：e5ff4428adaca1cfbdf90f26004951de290faa6e */
+/* Frame dimensions and 2x display scale. / 动画帧尺寸及两倍显示缩放。 */
 #define PLAY_BOW_FRAME_COUNT 12u
 #define PLAY_BOW_BEAD_WIDTH 24u
 #define PLAY_BOW_BEAD_HEIGHT 24u
 #define PLAY_BOW_BEAD_SCALE 2u
 #define PLAY_BOW_WIDTH (PLAY_BOW_BEAD_WIDTH * PLAY_BOW_BEAD_SCALE)
 #define PLAY_BOW_HEIGHT (PLAY_BOW_BEAD_HEIGHT * PLAY_BOW_BEAD_SCALE)
+/* RGB565 color lookup table stored in flash. / 存于闪存的 RGB565 颜色查找表。 */
 static const uint16_t play_bow_palette[129] PROGMEM = {
     0x0000, 0xDD69, 0xDD49, 0xDD28, 0xBC8A, 0x6288, 0x7309, 0xEDC8, 0xCCC8, 0x9388, 0xAC4D, 0xB4AF,
     0xD529, 0x5A46, 0x1124, 0xABA5, 0xF5E8, 0x7A22, 0x8A83, 0x9AE3, 0xDD68, 0xE588, 0xBCCE, 0xC510,
@@ -22,6 +25,8 @@ static const uint16_t play_bow_palette[129] PROGMEM = {
     0x41E5, 0x93C6, 0xA3A5, 0xCCE8, 0xCCE8, 0xCC86, 0xCCA7, 0x2923, 0x2164, 0x72E8, 0x7AE7, 0x9BCA,
     0x9C2A, 0x4A06, 0x5246, 0x8AE5, 0x82E6, 0x8345, 0x8B46, 0xBCCC, 0xBCAD
 };
+/* Each pixel stores one palette index; frames are row-major. */
+/* 每个像素保存一个调色板索引；动画帧按行优先顺序排列。 */
 static const uint8_t play_bow_frames[PLAY_BOW_FRAME_COUNT][PLAY_BOW_BEAD_WIDTH * PLAY_BOW_BEAD_HEIGHT] PROGMEM = {
     {
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
