@@ -1,0 +1,49 @@
+{
+  "physical prints": 22,
+  "black physical prints": 16,
+  "character physical prints": 6,
+  "keeper alternatives": [
+    45,
+    54,
+    55
+  ],
+  "assembly dimensions mm": [
+    332.0,
+    202.8,
+    201.0
+  ],
+  "button checks": {
+    "Button 47": {
+      "rearward straight loading swept mm": 48,
+      "shell and holder clear inward travel mm": 1.15,
+      "switch face nominal gap mm": 0.45,
+      "outward extraction blocked by flange": true
+    },
+    "Button 48": {
+      "rearward straight loading swept mm": 48,
+      "shell and holder clear inward travel mm": 1.15,
+      "switch face nominal gap mm": 0.45,
+      "outward extraction blocked by flange": true
+    },
+    "Button 49": {
+      "rearward straight loading swept mm": 48,
+      "shell and holder clear inward travel mm": 1.15,
+      "switch face nominal gap mm": 0.45,
+      "outward extraction blocked by flange": true
+    }
+  },
+  "thermal checks": {
+    "Rim bearing stations": 3,
+    "Nominal shim thickness mm": 1,
+    "Net shim-bearing area per seat mm2": 96,
+    "Metal plate drill holes": 0,
+    "Oversize disk diameter clearance checked mm": 151,
+    "Keeper clearance above disk mm": 0.55,
+    "Disk straight upward travel after removing trim mm": 150,
+    "Measured prototype load and temperature": false
+  },
+  "rear cover clearance with fixed hardware mm": 150,
+  "fixed hardware collision checks": "unchanged component envelopes, shell, modeled cable paths and expansion zone",
+  "mesh checks": "single watertight solid; flat Z=0 placement; bounding box within 254 mm",
+  "physical print or fit verified": false
+}

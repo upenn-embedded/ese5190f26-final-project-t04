@@ -1,0 +1,22 @@
+STL,Quantity,Finish,X mm,Y mm,Z mm
+01-round-pod-floor.stl,1,black,172.68,180.0,32.6
+02-round-vented-pod.stl,1,black,198.55,186.0,96.8
+03-thermal-trim.stl,1,black,164.4,164.4,6.35
+04-naiwa-floor.stl,1,black,155.68,182.0,10.0
+05-naiwa-removable-face-shell.stl,1,yellow,137.56,109.0,179.0
+06-naiwa-full-rear-shell.stl,1,yellow,133.79,176.21,83.45
+07-front-tft-cassette-bezel.stl,1,black,82.4,50.0,15.5
+08-front-tft-carriage.stl,1,black,60.8,41.8,39.3
+09-left-hand-grip.stl,1,character color,23.8,27.8,24.8
+10-right-hand-grip.stl,1,character color,23.8,27.8,24.8
+11-left-eye.stl,1,green,22.55,25.36,16.13
+12-right-eye.stl,1,green,22.19,25.83,15.93
+20-three-button-carrier.stl,1,black,82.0,27.0,3.0
+37-rear-dc-only.stl,1,black,76.0,33.6,3.4
+42-hidden-cable-bridge.stl,1,black,42.0,21.0,36.0
+45-fan-flange-keeper-x4.stl,"choose one variant, 4 copies",black,10.5,7.2,3.9
+47-button-plunger-1.stl,1,black,11.4,11.4,13.45
+48-button-plunger-2.stl,1,black,11.4,11.4,16.55
+49-button-plunger-3.stl,1,black,11.4,11.4,13.45
+54-fan-keeper-thin-flange-option.stl,"choose one variant, 4 copies",black,10.5,7.2,4.75
+55-fan-keeper-thick-flange-option.stl,"choose one variant, 4 copies",black,10.5,7.2,4.35

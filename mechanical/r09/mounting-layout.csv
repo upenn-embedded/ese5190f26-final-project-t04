@@ -1,0 +1,13 @@
+Assembly,X from STL minimum mm,Y from STL minimum mm,Base bore diameter mm,Support top from base top mm
+A board,44.675,42.0,3.4,6
+A board,44.675,104.0,3.4,6
+A board,126.675,42.0,3.4,6
+A board,126.675,104.0,3.4,6
+ATmega bracket,34.675,61.0,3.4,31
+ATmega bracket,34.675,98.0,3.4,31
+ATmega bracket,136.675,61.0,3.4,31
+ATmega bracket,136.675,98.0,3.4,31
+Power bracket,35.675,80.0,3.4,73
+Power bracket,135.675,80.0,3.4,73
+Power bracket,41.675,121.0,3.4,73
+Power bracket,130.675,123.0,3.4,73

@@ -1,5 +1,7 @@
 # ThermoPal enclosure R08
 
+[See R09 for the fixed-board enclosure and revised button caps.](../r09/README.md)
+
 R08 houses the tested single-display, three-button controller in a split electronics enclosure beside the cup platform. The assembly measures **332 × 202.8 × 201 mm**, including feet. The CAD uses the Adafruit #1335 thermal assembly, the #358 TFT, the ATmega328PB Xplained Mini, two full #2670 perfboards, a separate button strip, and removable carriers for the cold-side electronics.
 
 [Fabrication archive](ThermoPal-Naiwa-R08.zip) · [First five parts for print submission](ThermoPal-R08-first-batch.zip) · [Print quantities](Quantities.txt) · [Assembly views and component clearances](assembly-views.png) · [Cup plate and rim](cup-rim.png) · [CAD checks](service-audit.json)
