@@ -126,7 +126,6 @@ static void check_power(temperature_data_t temp, uint32_t now)
         if (only_acknowledged_faults()) {
             return;
         }
-        system.notice = UI_NONE;
         reset_phase = RESET_IDLE;
         enter_fault(now);
         return;
@@ -204,8 +203,14 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
         case ACTION_STOP:
             tec_stop(now);
             control = (temp_control_t){0};
-            system.notice = UI_NONE;
+            system.notice = UI_CANCEL;
             system.state = STATE_OFF;
+            break;
+        case ACTION_CANCEL_FAULT:
+            tec_stop(now);
+            control = (temp_control_t){0};
+            reset_phase = RESET_IDLE;
+            system.notice = UI_CANCEL;
             break;
         case ACTION_RESET: {
             /* A checked reset may test relay power only after off-state verification. */
@@ -352,7 +357,8 @@ int main(void)
         if (display_dirty || now - last_display >= DISPLAY_PERIOD_MS) {
             last_display = now;
             display_dirty = false;
-            lcd_update(&system, temp, temperature_ready, tec_ready(), control.at_target,
+            lcd_update(&system, temp, temperature_ready, tec_ready(),
+                       tec_off_verified(vin_adc, now), control.at_target,
                        safety_get_faults(), safety_monitor_extra());
         }
         lcd_service();

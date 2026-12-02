@@ -3,8 +3,8 @@
 
 /* Shared pin map and build-time hardware limits. / 共用引脚映射及编译期硬件限制。 */
 
-#include "../pinmap.h"
 #include "../app_config.h"
+#include "../pinmap.h"
 
 /* Active pins come from ../pinmap.h. / 实际使用的引脚定义来自 ../pinmap.h。 */
 
@@ -36,17 +36,17 @@
 /* VIN ADC limits use a 100k/33k divider and nominal 5 V AVCC; verify on hardware. */
 /* VIN ADC 阈值基于 100k/33k 分压和标称 5 V AVCC；须在实际硬件上核实。 */
 #ifndef VIN_ADC_MIN
-#define VIN_ADC_MIN (THERMOPAL_BENCH_NO_BRIDGE ? 95u : 560u)
+#define VIN_ADC_MIN (THERMOPAL_BENCH_NO_BRIDGE ? 200u : 100u)
 #endif
 #ifndef VIN_ADC_MAX
-#define VIN_ADC_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 168u : 640u)
+#define VIN_ADC_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 1000u : 1000u)
 #endif
 #ifndef VIN_ADC_OFF_MAX
-#define VIN_ADC_OFF_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 25u : 100u)
+#define VIN_ADC_OFF_MAX (THERMOPAL_BENCH_NO_BRIDGE ? 100u : 50u)
 #endif
 
-/* Bench candidate for the 12 V carrier rail to decay after K1 opens. */
-#define TEC_VIN_DISCHARGE_TIMEOUT_MS 300u
+/* Allow the switched rail to decay after K1 opens before reporting a VIN fault. */
+#define TEC_VIN_DISCHARGE_TIMEOUT_MS (THERMOPAL_BENCH_NO_BRIDGE ? 300u : 2000u)
 
 #if VIN_ADC_OFF_MAX >= VIN_ADC_MIN || VIN_ADC_MIN > VIN_ADC_MAX || VIN_ADC_MAX > 1023
 #error "Invalid VIN_SW thresholds."
@@ -59,10 +59,10 @@
 
 #ifndef TEC_MAX_DUTY_PCT
 /* Software cap for TEC PWM duty. / TEC PWM 占空比的软件上限。 */
-#define TEC_MAX_DUTY_PCT 20u
+#define TEC_MAX_DUTY_PCT 80u
 #endif
-#if TEC_MAX_DUTY_PCT < 1 || TEC_MAX_DUTY_PCT > 50
-#error "TEC duty limit must be 1 to 50 percent."
+#if TEC_MAX_DUTY_PCT < 1 || TEC_MAX_DUTY_PCT > 80
+#error "TEC duty limit must be 1 to 80 percent."
 #endif
 
 /* Landscape ST7735 160x128; confirm orientation and offsets on the panel. */

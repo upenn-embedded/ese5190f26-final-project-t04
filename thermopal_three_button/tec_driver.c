@@ -82,11 +82,7 @@ bool tec_can_reverse(thermal_mode_t mode, temperature_data_t temp, uint32_t now)
     }
     /* After power-up/watchdog reset, prior polarity is unknown. / 上电或看门狗复位后，先前极性未知。 */
     return now - last_off_ms >= TEC_REVERSE_MIN_OFF_MS &&
-        temp.plate_valid && temp.fin_valid &&
-        temp.plate_centi_c >= TEC_REVERSE_MIN_CENTI_C &&
-        temp.plate_centi_c <= TEC_REVERSE_MAX_CENTI_C &&
-        temp.fin_centi_c >= TEC_REVERSE_MIN_CENTI_C &&
-        temp.fin_centi_c <= TEC_REVERSE_MAX_CENTI_C;
+        temp.plate_valid && temp.fin_valid;
 }
 
 bool tec_off_verified(uint16_t vin, uint32_t now)
@@ -209,7 +205,7 @@ void tec_stop(uint32_t now)
     RELAY_RUN_PORT &= (uint8_t)~_BV(RELAY_RUN_BIT);
     if (power != POWER_OFF) {
         /* Start the discharge window only once per powered-to-off transition. */
-        waiting_for_vin_decay = THERMOPAL_POWER_STAGE && !THERMOPAL_BENCH_NO_BRIDGE;
+        waiting_for_vin_decay = THERMOPAL_POWER_STAGE;
         power_changed_ms = now;
         last_off_ms = now;
         power = POWER_OFF;

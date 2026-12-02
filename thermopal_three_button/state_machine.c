@@ -3,9 +3,13 @@
 
 button_action_t state_buttons(system_t *system, uint8_t events, temperature_data_t temp)
 {
-    /* In fault state, MODE acknowledges; holding SET requests a checked reset. */
-    /* 故障状态下 MODE 确认故障；长按 SET 请求经过检查的复位。 */
+    /* In fault state, START/CANCEL confirms stop; MODE acknowledges; holding SET requests reset. */
+    /* 故障状态下 START/CANCEL 确认停止，MODE 确认故障，长按 SET 请求复位。 */
     if (system->state == STATE_FAULT) {
+        if (events & BUTTON_START) {
+            system->reset_armed = false;
+            return ACTION_CANCEL_FAULT;
+        }
         if (events & BUTTON_MODE) {
             system->reset_armed = false;
             return ACTION_RESET_FORCE;
@@ -55,7 +59,9 @@ void state_enter_fault(system_t *system)
 {
     if (system->state != STATE_FAULT) {
         system->reset_armed = false;
-        system->notice = UI_NONE;
+        if (system->notice != UI_CANCEL) {
+            system->notice = UI_NONE;
+        }
         system->state = STATE_FAULT;
     }
 }

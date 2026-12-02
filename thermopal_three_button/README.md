@@ -24,13 +24,13 @@ The output is `thermopal-bench-no-bridge.hex` or `thermopal-product-hbridge.hex`
 | --- | --- | --- | --- |
 | OFF | Toggle heating or cooling and clear the target | Select the next target | Start once a target is set and the checks pass |
 | RUNNING | Ignored | Ignored | Stop and return to OFF with the target retained |
-| FAULT | Acknowledge the fault and return to OFF. START rechecks the conditions. | Press again and hold for 2 s to request recovery. The recovery checks must pass. | Ignored |
+| FAULT | Acknowledge the fault and return to OFF. START rechecks the conditions. | Press again and hold for 2 s to request recovery. The recovery checks must pass. | Show STOP/CANCEL while retaining the fault and its detail |
 
 Buttons debounce for 20 ms. When multiple inputs settle together in OFF, the firmware prioritizes MODE, then SET, then START. A fresh START is required after cancel or fault recovery.
 
 The first SET rounds the current plate temperature up to the nearest 5 °C in HEATING or down in COOLING. If it is already on a 5 °C step, that step is used. Later presses advance by 5 °C in the selected direction and wrap to the first target at 50 °C or 0 °C. A setting or start requires valid readings and a plate temperature in the 0–50 °C range.
 
-The controller updates every 50 ms. The bridge profile stops PWM at the setpoint and resumes drive when the plate drifts by 0.5 °C in the direction that calls for more heating or cooling. The bench profile opens K1 when the target is reached. `AT TARGET` on the display indicates a reading within 0.5 °C of the target. The 18 °C cold cutoff still applies when a lower target is selected.
+The controller updates every 50 ms. The bridge profile stops PWM at the setpoint and resumes drive when the plate drifts by 0.5 °C in the direction that calls for more heating or cooling. The bench profile opens K1 when the target is reached. `AT TARGET` on the display indicates a reading within 0.5 °C of the target. The 0 °C cold cutoff still applies when a lower target is selected; a cold fault can be reset after the affected interface warms above 2 °C.
 
 ## Display
 
@@ -59,9 +59,9 @@ The normally open buttons connect their GPIO to ground and use internal pull-ups
 
 ## Power and fault handling
 
-- START checks the sensor readings, reversal conditions and that VIN_SW is off. It starts the fan before energizing K1. The bridge profile verifies VIN_SW and both DIAG inputs before enabling PWM. Timer1 generates 10 kHz PWM. The default ramp ceiling is 20%, with a 50% configuration cap. Verify the on-pulse current separately.
-- CANCEL and detected safety faults clear PWM and direction outputs and release K1. Two normally closed thermostats can interrupt the relay coil independently. The fan runs from a separate protected 12 V branch. After a stop, a running fan stays on until VIN_SW is confirmed off and a valid fin reading is at or below 40 °C.
-- Reversal requires at least 1 s off and valid plate and fin readings in the 18–40 °C range. This check also applies after reset when the previous direction is unknown. For a bridge VIN or DIAG fault, long-press SET requests a relay check with PWM and both direction outputs held low.
+- START checks the sensor readings, reversal conditions and that VIN_SW is off. It starts the fan before energizing K1. The bridge profile verifies VIN_SW and both DIAG inputs before enabling PWM. Timer1 generates 10 kHz PWM. The default ramp ceiling and configuration cap are 80%. Verify the on-pulse current separately.
+- CANCEL clears PWM and direction outputs, releases K1, and displays `STATUS: STOP/CANCEL` with `WAIT VIN` until VIN_SW confirms power is off, then `TEC OFF`. The bridge profile allows up to 2 s for the switched rail to decay; the no-bridge bench allows 300 ms. Only a rail still above the off threshold after that interval latches `VIN FAULT`. If a fault occurs after cancellation or CANCEL is pressed in FAULT, the status remains STOP/CANCEL while the detail line shows the fault reason. Two normally closed thermostats can interrupt the relay coil independently. The fan runs from a separate protected 12 V branch. After a stop, a running fan stays on until VIN_SW is confirmed off and a valid fin reading is at or below 40 °C.
+- Reversal requires at least 1 s off and valid plate and fin readings, with no separate temperature range restriction. This check also applies after reset when the previous direction is unknown. For a bridge VIN or DIAG fault, long-press SET requests a relay check with PWM and both direction outputs held low.
 - Check the PC2 divider and AVCC against the selected supply before configuring VIN thresholds. Verify the bridge's direction mapping on a dummy load. [Pololu driver documentation](https://www.pololu.com/product/1451)
 
 ## Source and evidence

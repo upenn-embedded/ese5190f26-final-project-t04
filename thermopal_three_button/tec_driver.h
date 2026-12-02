@@ -14,7 +14,7 @@ enum { TEC_FAULT_VIN = 1u << 0, TEC_FAULT_DIAG = 1u << 1 };
 void tec_init(void);
 /* Return raw VIN_SW ADC counts. / 返回 VIN_SW 的原始 ADC 计数。 */
 uint16_t tec_read_vin(void);
-/* Require off-time and safe temperatures before polarity reversal. / 换向前要求足够断电时间及安全温度。 */
+/* Require off-time and valid temperature readings before polarity reversal. / 换向前要求足够断电时间及有效温度读数。 */
 bool tec_can_reverse(thermal_mode_t mode, temperature_data_t temp, uint32_t now);
 /* Confirm relay release and low VIN when a power stage exists. / 有功率级时确认继电器释放且 VIN 降低。 */
 bool tec_off_verified(uint16_t vin, uint32_t now);

@@ -34,7 +34,7 @@
 #endif
 
 #ifndef SAFETY_LOW_LIMIT_CENTI
-#define SAFETY_LOW_LIMIT_CENTI     1800
+#define SAFETY_LOW_LIMIT_CENTI     TEMP_LOW_STOP_CENTI_C
 #endif
 
 /* Reset hysteresis */
@@ -43,7 +43,7 @@
 #endif
 
 #ifndef SAFETY_LOW_RESET_CENTI
-#define SAFETY_LOW_RESET_CENTI     2000
+#define SAFETY_LOW_RESET_CENTI     (SAFETY_LOW_LIMIT_CENTI + 200)
 #endif
 
 /* Maximum permitted age of temperature update */

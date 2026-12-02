@@ -444,7 +444,8 @@ static const char *fault_text(uint8_t faults, uint8_t extra)
 }
 
 void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready,
-                bool power_ready, bool at_target, uint8_t faults, uint8_t extra_faults)
+                bool power_ready, bool power_off_verified, bool at_target,
+                uint8_t faults, uint8_t extra_faults)
 {
     /* Build desired lines; lcd_service() performs the actual SPI drawing. */
     /* 这里只准备目标文字；实际 SPI 绘制由 lcd_service() 执行。 */
@@ -488,6 +489,12 @@ void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready
         case UI_REVERSE: detail = "DIRECTION INTERLOCK"; break;
         case UI_RELAY_WAIT: detail = "RELAY RELEASING"; break;
         case UI_RESET_WAIT: detail = "CHECKING RESET"; break;
+        case UI_CANCEL:
+            status = "STATUS: STOP/CANCEL";
+            if (system->state == STATE_OFF) {
+                detail = power_off_verified ? "TEC OFF" : "WAIT VIN";
+            }
+            break;
         case UI_NONE: break;
     }
     update_line(LINE_STATUS, status, color);

@@ -11,7 +11,8 @@ void lcd_init(void);
 /* Queue temperature, state, fault, and mascot content for rendering. */
 /* 根据温度、状态和故障更新待绘制文字与吉祥物内容。 */
 void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready,
-                bool power_ready, bool at_target, uint8_t faults, uint8_t extra_faults);
+                bool power_ready, bool power_off_verified, bool at_target,
+                uint8_t faults, uint8_t extra_faults);
 /* Draw one changed text chunk or sprite row per call. / 每次调用只绘制一块变化的文字或一行精灵图。 */
 void lcd_service(void);
 

@@ -309,7 +309,7 @@ bool safety_try_reset(safety_mode_t mode)
 
     /*
      * If low-temperature fault was latched,
-     * require PLATE to warm above 20 C.
+     * require PLATE to warm above the low reset threshold.
      */
     if ((g_faults & SAFETY_FAULT_PLATE_LOW) != 0U)
     {
