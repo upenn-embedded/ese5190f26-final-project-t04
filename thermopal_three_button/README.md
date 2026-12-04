@@ -1,6 +1,6 @@
 # ThermoPal firmware
 
-The ATmega328PB Xplained Mini runs the three buttons, two NTC inputs, ST7735 TFT, fan and TEC power stage at 16 MHz. On power-up it shows HEATING / OFF with no target selected.
+The ATmega328PB Xplained Mini runs the three buttons, touch module, two NTC inputs, ST7735 TFT, fan and TEC power stage at 16 MHz. On power-up it shows `MODE: HEATING` and `STATUS: STANDBY` with no target selected.
 
 ## Build and program
 
@@ -40,7 +40,7 @@ A touch on PB4 changes only Naiwa's 64 × 80 region; the temperature, mode, and 
 
 The touch module's active-high OUT is debounced for 20 ms. A single short tap shows surprise after a 500 ms wait. Completing four short taps within 2 s shows anger. A continuous touch shows the closed-eye smile after 1 s and returns to the current persistent scene on release. Button presses cancel active and pending touch reactions, with button feedback drawn from the original storyboard. A fresh touch is required to trigger another touch reaction. Touch never changes heating, cooling, or relay state. Set `TOUCH_ACTIVE_HIGH=0` for an active-low module.
 
-The original nine 32 × 40 poses and three RGB565 palettes come from the [storyboard](assets/naiwa-storyboard.png). The three 32 × 40 touch poses come from the [touch reaction sheet](assets/naiwa-touch-reactions-preview.png), with their rows cropped and packed in flash. The driver scales one row at a time and redraws changed regions. The ThermoPal storyboard adapts artwork from `HanYang544/naiwa` at revision `e5ff4428adaca1cfbdf90f26004951de290faa6e`. Regenerate the original sprites with [make_naiwa_sprites.py](make_naiwa_sprites.py) using Python 3 and Pillow, and the touch sprites with [make_touch_sprites.ps1](make_touch_sprites.ps1) in Windows PowerShell.
+The original nine 32 × 40 poses and three RGB565 palettes come from the [storyboard](assets/naiwa-storyboard.png). The IDLE and blink poses stay in flash but are no longer shown, because standby now uses the mode scene. The three 32 × 40 touch poses come from the [touch reaction sheet](assets/naiwa-touch-reactions-preview.png), with their rows cropped and packed in flash. The driver scales one row at a time and redraws changed regions. The ThermoPal storyboard adapts artwork from `HanYang544/naiwa` at revision `e5ff4428adaca1cfbdf90f26004951de290faa6e`. Regenerate the original sprites with [make_naiwa_sprites.py](make_naiwa_sprites.py) using Python 3 and Pillow, and the touch sprites with [make_touch_sprites.ps1](make_touch_sprites.ps1) in Windows PowerShell.
 
 ## Wiring
 
@@ -73,6 +73,7 @@ The normally open buttons connect their GPIO to ground and use internal pull-ups
 
 - [Application scheduler](main.c), [buttons](buttons.c), [target selection](settings.c) and [state machine](state_machine.c)
 - [Temperature control](temp_control.c), [safety monitor](safety_monitor.c), [power-stage driver](tec_driver.c) and [TFT driver](lcd.c)
+- [NTC measurement](temperature.c), [shared safety checks](safety.c), [millisecond timebase](timebase.c), [touch input](touch.c) and [touch reactions](touch_reactions.c)
 - [MVP wiring and measured results](../docs/mvp-bench-integration.md) and [standalone NTC test](../tests/board_smoke/README.md)
 
 Fault bits are defined in [safety.h](../safety.h) and [safety_monitor.h](safety_monitor.h).
