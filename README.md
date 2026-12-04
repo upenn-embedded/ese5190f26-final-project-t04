@@ -12,9 +12,70 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t04
 
-**Review materials** · [Submission PDF](README.pdf) · [MVP Demo](https://github.com/upenn-embedded/ese5190f26-final-project-t04#mvp-demo) · [Sprint Review #1](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-1) · [Sprint Review #2](https://github.com/upenn-embedded/ese5190f26-final-project-t04#sprint-review-2) · [Test evidence and videos](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/docs/README.md)
+[Demo](#final-product-demo) · [Photos](#assembled-hardware) · [Block diagram](#system-architecture) · [Software tests](#srs-validation) · [Hardware tests](#hrs-validation) · [Proposal and reviews](#final-project-proposal)
 
-**Proposal archive** · [October 31 version](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/9e5c995b66feb53a4651dbe1ef580c26af896bb7/README.md)
+## Final Report
+
+ThermoPal heats and cools an aluminum coaster with a Peltier module. The screen shows the plate temperature, heatsink temperature, and setpoint. Touching the sensor beside the screen changes Naiwa's expression while temperature control continues.
+
+### Final Product Demo
+
+<video width="720" style="max-width:100%;height:auto" controls preload="metadata" poster="images/final/front.jpg" src="videos/final/thermopal-final-demo.mp4"></video>
+
+[Watch or download the 2:28 demo](videos/final/thermopal-final-demo.mp4). Touch reactions start at **0:38**, the plate reads **20.0 °C** in cooling at **1:46**, and it reads **25.0 °C** in heating at **2:24**.
+
+### Assembled Hardware
+
+![Front view showing the plate, buttons, TFT and touch sensor](images/final/front.jpg)
+
+![Top view with the lid open, showing the electronics and wiring](images/final/interior-top.jpg)
+
+| Electronics side | Plate side | Rear view |
+| --- | --- | --- |
+| ![Electronics side](images/final/electronics-side.jpg) | ![Plate side and vent slots](images/final/plate-side.jpg) | ![Rear view with a cup on the plate](images/final/rear-with-cup.jpg) |
+
+The final enclosure is laser-cut plywood. The slots beside the plate provide airflow for the heatsink. The lid opens to expose the controller and connectors.
+
+#### System Architecture
+
+![System block diagram showing signal flow above and power distribution below](images/final/system-architecture.png)
+
+- **Sensing and control.** Two 10 kΩ NTC dividers feed `PC0` (plate) and `PC1` (fin). Each channel is sampled at 200 Hz and filtered with a 1/8-weight exponential average. The firmware computes resistance as `Rpull-up × ADC / (1023 − ADC)` and converts it to temperature using a 3950 K Beta model. The plate sensor closes the control loop and the fin sensor informs the temperature protection and fan cooldown. Timer2 supplies a 1 ms time base for the 50 ms control loop. The controller stops at the setpoint and resumes when the plate drifts by 0.5 °C in the direction that requires correction. [Sensing code](thermopal_three_button/temperature.c) · [Control code](thermopal_three_button/temp_control.c)
+- **TEC and fan.** INA/INB set TEC polarity. Timer1 drives `PB1` at 10 kHz (16 MHz ÷ 1,600). We started at 20% PWM during bring-up and raised the final limit to **80%** for faster cooling. During a run, the firmware ramps duty up by one percentage point every 50 ms. The fused 12 V input supplies the bridge through K1 and powers the fan on a separate branch. Two normally closed thermostats can open the relay coil circuit. On Cancel, the firmware turns off PWM and releases K1 immediately. It allows up to 2 s for the switched rail at `PC2` to discharge before latching a VIN fault. The fan can continue until rail-off is verified and the fin is at or below 40 °C. [Wiring and protection](thermopal_three_button/README.md#power-and-fault-handling) · [TEC driver](thermopal_three_button/tec_driver.c)
+- **Display and touch.** The controller writes to a 160 × 128 ST7735 over SPI. A full RGB565 frame needs 40,960 bytes, so the 2 KB MCU draws changed regions from Flash assets a row at a time. The `PB4` touch signal is debounced for 20 ms, and the reaction code distinguishes a tap, repeated taps, and a hold. [Display and artwork credit](thermopal_three_button/README.md#display) · [Touch reactions](thermopal_three_button/touch_reactions.c) · [Build and pin map](thermopal_three_button/README.md#build-and-program)
+
+#### Design Calculations
+
+- **Cooling load.** Cooling 150 g of water by 5 °C takes about 3.14 kJ (`0.15 kg × 4,186 J/(kg·°C) × 5 °C`), or 2.61 W over 20 min. The proposal budgeted about 6.5 W of cold-side cooling after allowing for the cup, plate, and heat leaking back in. The heatsink must also reject the TEC's electrical input. [Original thermal estimate](#6-hardware-requirements-specification-hrs)
+- **Power.** The adapter rating is 12 V × 6.67 A ≈ 80 W. If the TEC draws 5 A during the on portion of the PWM cycle, at 80% duty it would average about 48 W (`12 V × 5 A × 0.80`). The 5 A value is a sizing assumption. [Adapter datasheet](https://www.meanwell.com/Upload/PDF/Adaptor_EN.pdf#page=4) · [TEC assembly](https://www.adafruit.com/product/1335)
+
+### SRS Validation
+
+| Requirement checked | Test and result |
+| --- | --- |
+| **SRS-01 · Independent temperature inputs** | Warming the plate probe changed its ADC reading from **511 to 443** while the fin stayed at **520–521**. Warming the fin probe changed its reading from **518 to 431** while the plate stayed at **511–514**. Both probes responded independently. The configured rates are 200 Hz per channel and 20 Hz for control. Calibration and timing jitter need separate measurements. [Bench results](#sprint-review-2) · [Rate settings](app_config.h) |
+| **SRS-02 · Reach a heating setpoint** | At the **25 °C** demo setpoint, the plate read **20.4 °C** at 2:04, **25.0 °C** at 2:24, and **25.5 °C** at 2:26. This verified arrival at 25 °C. The proposal's **45 °C, 30-minute** hold remains a separate test. [Demo, 2:04](#final-product-demo) |
+| **SRS-04 · Live status and touch reactions** | In cooling mode, the TFT displayed plate and fin temperatures, setpoint and operating status. Three poses are visible around **0:39, 0:42 and 0:44** while the displayed plate temperature changed from **25.3 to 24.8 °C**. The periodic display interval is set to **100 ms**. End-to-end delay against the **250 ms** target was outside this test. [Demo, 0:39](#final-product-demo) · [Fault display on the bench](videos/mvp/low-temperature-shutdown.mp4) · [Display schedule](thermopal_three_button/main.c) |
+| **SRS-05 · Button response within 200 ms** | Standalone timing captures showed **20–23 ms**, meeting the **200 ms** target in that test. The final demo shows preset selection, Start, and stopping cooling before switching to heating. [Button captures](#sprint-review-1) · [Demo, 1:50](#final-product-demo) |
+
+### HRS Validation
+
+![Time-stamped frames showing the plate reaching the cooling and heating setpoints](images/final/thermal-demo-readings.jpg)
+
+| Requirement checked | Test and result |
+| --- | --- |
+| **HRS-01 · Integrated I/O** | Met the I/O requirement in one build. We used **3 input types** (buttons, touch and analog temperature sensing), **2 output functions** (display and bidirectional TEC), and an **SPI** display. [Demo](#final-product-demo) · [Wiring](thermopal_three_button/README.md#wiring) |
+| **HRS-02/03 · Cooling and heating** | We read the plate temperature from the final TFT recording. It cooled from **25.4 to 20.0 °C** and heated from **20.4 to 25.0 °C**. The original **150 g water** targets require a liquid probe and a passive-coaster comparison. [Demo, 0:37 and 2:04](#final-product-demo) |
+| **HRS-04 · Power branches** | Separate bench tests measured **5.0883 V** at the loaded logic buck, **0.241 A** for the fan branch, and **11.925 V** at K1 with a **200 Ω** load. The measured logic and relay voltages were near their nominal **5 V** and **12 V**. The **6 A** system limit requires a total-current test with the TEC attached. [Meter readings](docs/mvp-bench-integration.md#supporting-bench-checks) |
+| **HRS-05 · Independent relay cutoffs** | Opening either thermostat path kept the unloaded relay contacts open (**2 of 2** paths). The firmware threshold is **55 °C**. This verifies the interruption paths at the bench. The installed trip temperatures still need a separate test. [Cutoff test](docs/sprint-2-power-and-protection-evidence.md#results) |
+
+### Conclusion
+
+We got both heating and cooling working through one TEC, and we could use the touch sensor while the temperature control was running. Bringing up the relay, sensors, and bridge separately helped us trace an unexpected VIN fault when we pressed Cancel. On the scope, the switched rail stayed high briefly after K1 opened. The firmware now cuts PWM immediately and lets the rail discharge before judging the reading.
+
+We switched to a vented plywood enclosure and put the temperature readout and Naiwa on one screen. If we built it again, we would add test points for the switched rail and TEC current before closing the case. The next test would measure the temperature of water in the cup against a passive coaster, with both runs starting at the same temperature.
+
+---
 
 ## Final Project Proposal
 
