@@ -158,7 +158,7 @@ If thermal parts are still delayed, we will use lab parts for ADC and dummy-load
 
 We tested the two thermistor inputs and the 12 V protection circuit before connecting the TEC.
 
-**Temperature sensing.** Warming the PLATE thermistor dropped PC0 from **511 to 443 counts** while FIN stayed near **520–521**. Warming FIN dropped PC1 from **518 to 431** while PLATE stayed near **511–514**. A separate run indicated about **24 °C** at room temperature. [Wiring photo](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg) · [Divider wiring](tests/board_smoke/README.md#wiring) · [Raw ADC test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/temperature_test_main.c) · [Additional UART captures](docs/README.md#sprint-2-uart-captures)
+**Temperature sensing.** Warming the PLATE thermistor dropped PC0 from **511 to 443 counts** while FIN stayed near **520–521**. Warming FIN dropped PC1 from **518 to 431** while PLATE stayed near **511–514**. A separate run indicated about **24 °C** at room temperature. [Wiring photo](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/main/images/sprint-2/0941e4d94cbf6b86d986ec0cf88650e4.jpg) · [Divider wiring](tests/board_smoke/README.md#wiring) · [Raw ADC test code](https://github.com/upenn-embedded/ese5190f26-final-project-t04/blob/3074a2e3e12c0ae66c1fd4f017cd95316f15725a/temperature_test_main.c) · [Additional UART captures](docs/README.md#sprint-2-uart-captures)
 
 | PLATE sensor warmed | FIN sensor warmed |
 | --- | --- |

@@ -29,10 +29,10 @@ if not exist "%THERMOPAL_DFP%\avr" (
 rem Compile all application and shared modules for ATmega328PB. / 为 ATmega328PB 编译应用及共用模块。
 "%THERMOPAL_XC8%\bin\xc8-cc.exe" -mcpu=ATmega328PB "-mdfp=%THERMOPAL_DFP%" -std=c99 ^
     -DF_CPU=16000000UL -DTHERMOPAL_POWER_STAGE=1 -DTHERMOPAL_BENCH_NO_BRIDGE=%bench% -O2 -Wall -Wextra -Wno-unused-parameter ^
-    -o "%output%.elf" "%source%main.c" "%source%buttons.c" "%source%settings.c" ^
+    -o "%output%.elf" "%source%main.c" "%source%buttons.c" "%source%touch.c" "%source%touch_reactions.c" "%source%settings.c" ^
     "%source%state_machine.c" "%source%temp_control.c" "%source%tec_driver.c" ^
-    "%source%safety_monitor.c" "%source%lcd.c" "%source%..\temperature.c" ^
-    "%source%..\safety.c" "%source%..\timebase.c" "%source%..\uart.c" -lm
+    "%source%safety_monitor.c" "%source%lcd.c" "%source%temperature.c" ^
+    "%source%safety.c" "%source%timebase.c" -lm
 if errorlevel 1 exit /b 1
 
 rem Export Intel HEX and print firmware size. / 导出 Intel HEX 并打印固件大小。

@@ -1,6 +1,8 @@
 #include "safety_monitor.h"
 #include "tec_driver.h"
 
+/* ThermoPal faults beyond the shared safety module: cold, VIN and bridge. */
+/* 通用安全模块之外的 ThermoPal 故障：低温、VIN 和 H 桥诊断。 */
 static uint8_t extra_faults;
 
 /* Map UI mode to the shared safety module's mode. / 将界面冷热模式映射到通用安全模块的模式。 */
@@ -23,6 +25,8 @@ void safety_monitor_update(bool active, thermal_mode_t mode, temperature_data_t 
 
 bool safety_monitor_permits(thermal_mode_t mode)
 {
+    /* TEC output needs no local fault and shared safety approval. */
+    /* TEC 输出要求无本地故障，且通用安全模块允许。 */
     return extra_faults == 0 && safety_can_enable_tec(safety_mode(mode));
 }
 
@@ -39,11 +43,13 @@ void safety_monitor_latch_power(uint8_t tec_faults)
 
 uint8_t safety_monitor_extra(void)
 {
+    /* Local fault bits for the display. / 返回本地故障位，供屏幕显示。 */
     return extra_faults;
 }
 
 bool safety_monitor_faulted(void)
 {
+    /* Any local or shared fault counts. / 本地或通用模块任一故障都算故障。 */
     return extra_faults != 0 || safety_is_faulted();
 }
 
@@ -71,6 +77,8 @@ bool safety_monitor_reset(temperature_data_t temp)
 
 void safety_monitor_force_reset(void)
 {
+    /* Clear all faults without the reset checks; used after acknowledgement. */
+    /* 不做复位检查直接清除所有故障；用于用户确认故障之后。 */
     safety_init();
     extra_faults = 0;
 }

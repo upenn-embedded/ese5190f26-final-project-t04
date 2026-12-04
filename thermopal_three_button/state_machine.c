@@ -57,6 +57,8 @@ button_action_t state_buttons(system_t *system, uint8_t events, temperature_data
 
 void state_enter_fault(system_t *system)
 {
+    /* Enter FAULT once; keep a CANCEL notice so the stop stays visible. */
+    /* 只进入一次 FAULT；保留 CANCEL 提示，让停止信息继续显示。 */
     if (system->state != STATE_FAULT) {
         system->reset_armed = false;
         if (system->notice != UI_CANCEL) {

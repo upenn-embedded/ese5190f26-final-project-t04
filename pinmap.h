@@ -37,6 +37,12 @@
 #define TFT1_CS_PORT      PORTB
 #define TFT1_CS_BIT       PORTB2
 
+/* Touch module digital OUT on PB4 / J200-5. Keep OUT disconnected while using ISP. */
+#define TOUCH_DDR         DDRB
+#define TOUCH_PORT        PORTB
+#define TOUCH_PIN_REG     PINB
+#define TOUCH_BIT         PORTB4
+
 /* Active-high signal to the fan MOSFET, PC5 on J200-10. */
 #define FAN_DDR           DDRC
 #define FAN_PORT          PORTC

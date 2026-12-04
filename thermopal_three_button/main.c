@@ -4,12 +4,12 @@
 #include "safety_monitor.h"
 #include "tec_driver.h"
 #include "temp_control.h"
+#include "touch.h"
+#include "touch_reactions.h"
 #include "../timebase.h"
-#include "../uart.h"
 
 #include <avr/interrupt.h>
 #include <avr/wdt.h>
-#include <stdio.h>
 
 /* Periodic UI refresh, reset timeout, and safe fan stop temperature. */
 /* 界面刷新周期、复位超时及风扇安全停转温度。 */
@@ -33,8 +33,6 @@ static bool fault_acknowledged;
 static uint8_t acknowledged_safety_faults;
 static uint8_t acknowledged_extra_faults;
 static uint32_t reset_off_ms;
-static char uart_line[96];
-static uint8_t uart_next;
 
 /* Clear watchdog reset before C runtime and LCD startup. / 在 C 运行时及 LCD 启动前清除看门狗复位。 */
 void watchdog_early_init(void) __attribute__((naked, used, section(".init3")));
@@ -255,19 +253,6 @@ static void handle_buttons(uint8_t events, temperature_data_t temp, uint32_t now
     }
 }
 
-static void queue_log(temperature_data_t temp)
-{
-    /* CSV temperatures are 0.01 C; valid bits are PLATE=1 and FIN=2. */
-    /* CSV 温度单位为 0.01 摄氏度；有效位为 PLATE=1、FIN=2。 */
-    const unsigned valid = (temp.plate_valid ? 1u : 0u) | (temp.fin_valid ? 2u : 0u);
-    snprintf(uart_line, sizeof(uart_line), "T,%d,%d,%u,%u,%u,%d,%u,%u,%u,%u\r\n",
-             temp.plate_centi_c, temp.fin_centi_c, valid, (unsigned)system.settings.mode,
-             (unsigned)system.state, system.settings.target_valid ? system.settings.target_centi : -1,
-             (unsigned)tec_duty(), (unsigned)safety_get_faults(),
-             (unsigned)safety_monitor_extra(), vin_adc);
-    uart_next = 0;
-}
-
 int main(void)
 {
     /* Initialize outputs safely before enabling interrupts and watchdog. */
@@ -277,9 +262,9 @@ int main(void)
     tec_init();
     temperature_init();
     safety_init();
-    uart_init();
     lcd_init();
     buttons_init(0);
+    touch_init(0);
     timebase_init();
     sei();
     wdt_enable(WDTO_60MS);
@@ -287,9 +272,9 @@ int main(void)
     uint32_t last_sample = 0;
     uint32_t last_control = 0;
     uint32_t last_display = 0;
-    uint32_t last_log = 0;
     uint32_t last_vin = 0;
     bool display_dirty = true;
+    touch_pose_t touch_pose = TOUCH_POSE_NONE;
     temperature_data_t temp = {0};
 
     for (;;) {
@@ -316,6 +301,11 @@ int main(void)
             temperature_update_50ms();
             temperature_ready = true;
             temp = temperature_get();
+            /* Clear a rejected button request once both sensor readings recover. */
+            /* 两路传感器读数恢复后，清除因传感器被拒绝的按键提示。 */
+            if (system.notice == UI_SENSOR && temp.plate_valid && temp.fin_valid) {
+                system.notice = UI_NONE;
+            }
             evaluate_temperature(temp, now);
         }
         if (last_vin != last_sample && now != last_sample) {
@@ -327,8 +317,18 @@ int main(void)
         }
 
         const uint8_t events = buttons_poll(now);
+        const touch_event_t touch_event = touch_poll(now);
         if (events) {
+            /* Buttons select storyboard feedback and discard pending touch reactions. */
+            /* 按键触发故事板反馈，并丢弃尚未完成的触摸反应。 */
+            touch_reactions_cancel();
             handle_buttons(events, temp, now);
+            display_dirty = true;
+        }
+        const touch_pose_t next_touch_pose = touch_reactions_update(
+            now, events ? TOUCH_NONE : touch_event);
+        if (next_touch_pose != touch_pose) {
+            touch_pose = next_touch_pose;
             display_dirty = true;
         }
 
@@ -358,18 +358,9 @@ int main(void)
             last_display = now;
             display_dirty = false;
             lcd_update(&system, temp, temperature_ready, tec_ready(),
-                       tec_off_verified(vin_adc, now), control.at_target,
+                       tec_off_verified(vin_adc, now), control.at_target, touch_pose,
                        safety_get_faults(), safety_monitor_extra());
         }
         lcd_service();
-        if (now - last_log >= UART_LOG_PERIOD_MS && uart_line[uart_next] == '\0') {
-            last_log = now;
-            queue_log(temp);
-        }
-        if (uart_line[uart_next] != '\0' && (UCSR0A & _BV(UDRE0))) {
-            /* Send at most one byte per loop to avoid blocking control. */
-            /* 每轮最多发送一个字节，避免阻塞控制逻辑。 */
-            UDR0 = uart_line[uart_next++];
-        }
     }
 }

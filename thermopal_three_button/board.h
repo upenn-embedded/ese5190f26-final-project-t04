@@ -6,6 +6,15 @@
 #include "../app_config.h"
 #include "../pinmap.h"
 
+/* Set to 0 if the touch module drives OUT low while touched. */
+/* 若触摸模块在被触摸时将 OUT 拉低，请设为 0。 */
+#ifndef TOUCH_ACTIVE_HIGH
+#define TOUCH_ACTIVE_HIGH 1
+#endif
+#if TOUCH_ACTIVE_HIGH != 0 && TOUCH_ACTIVE_HIGH != 1
+#error "TOUCH_ACTIVE_HIGH must be 0 or 1."
+#endif
+
 /* Active pins come from ../pinmap.h. / 实际使用的引脚定义来自 ../pinmap.h。 */
 
 #ifndef F_CPU
@@ -46,6 +55,7 @@
 #endif
 
 /* Allow the switched rail to decay after K1 opens before reporting a VIN fault. */
+/* K1 断开后留出电源轨放电时间，之后才判定 VIN 故障。 */
 #define TEC_VIN_DISCHARGE_TIMEOUT_MS (THERMOPAL_BENCH_NO_BRIDGE ? 300u : 2000u)
 
 #if VIN_ADC_OFF_MAX >= VIN_ADC_MIN || VIN_ADC_MIN > VIN_ADC_MAX || VIN_ADC_MAX > 1023

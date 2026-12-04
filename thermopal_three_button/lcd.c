@@ -8,6 +8,11 @@
 #include <stdio.h>
 #include <string.h>
 #include "naiwa_sprites.h"
+#include "naiwa_touch_sprites.h"
+
+#if NAIWA_TOUCH_WIDTH != NAIWA_WIDTH || NAIWA_TOUCH_HEIGHT != NAIWA_HEIGHT
+#error "Touch and persistent sprites must have the same 32x40 dimensions."
+#endif
 
 /* Panel geometry, RGB565 colors, and incremental text layout. */
 /* 屏幕尺寸、RGB565 颜色及分批更新的文字布局。 */
@@ -73,7 +78,7 @@ static const uint8_t glyphs[][5] PROGMEM = {
     {0x07,0x08,0x70,0x08,0x07}, {0x61,0x51,0x49,0x45,0x43},
     {0x00,0x36,0x36,0x00,0x00}, {0x08,0x08,0x08,0x08,0x08}, /* : - */
     {0x00,0x60,0x60,0x00,0x00}, {0x00,0x00,0x00,0x00,0x00}, /* . space */
-    {0x02,0x05,0x02,0x00,0x00} /* degree sign */
+    {0x02,0x05,0x02,0x00,0x00} /* degree sign / 度数符号 */
 };
 static char desired_lines[LINE_COUNT][LINE_CHARS];
 /* Desired and drawn content are separate to skip unchanged chunks. */
@@ -98,6 +103,7 @@ static void display_select(void)
     TFT1_CS_PORT &= (uint8_t)~_BV(TFT1_CS_BIT);
 }
 
+/* Release CS to end the current SPI transaction. / 释放 CS，结束当前 SPI 传输。 */
 static void display_deselect(void)
 {
     TFT1_CS_PORT |= _BV(TFT1_CS_BIT);
@@ -140,10 +146,14 @@ static void pixel(uint16_t color)
 }
 
 /* Mascot scenes mirror application state without changing it. / 吉祥物场景映射应用状态，不改变控制状态。 */
+/* HEAT and COOL follow the selected mode in standby and while running. */
+/* HEAT/COOL 跟随所选模式，待机和运行时都显示。 */
 typedef enum {
-    MASCOT_IDLE, MASCOT_WAIT, MASCOT_SET, MASCOT_HEAT, MASCOT_COOL,
-    MASCOT_READY, MASCOT_FAULT
+    MASCOT_HEAT, MASCOT_COOL, MASCOT_SET, MASCOT_READY, MASCOT_FAULT
 } mascot_scene_t;
+/* The mode scenes repeat their storyboard gesture on this period. */
+/* 模式场景按此周期重复故事板中的动作。 */
+#define MASCOT_MODE_CYCLE_MS 3000u
 enum { ICON_NONE, ICON_HEAT, ICON_COOL, ICON_FAULT, ICON_SIDE = 7u };
 
 static const uint8_t mascot_icons[][ICON_SIDE] PROGMEM = {
@@ -155,23 +165,50 @@ static const uint8_t mascot_icons[][ICON_SIDE] PROGMEM = {
 static mascot_scene_t mascot_scene;
 static uint32_t mascot_since;
 static bool celebrated_target;
+static touch_pose_t mascot_touch_pose;
 
 /* Draw one sprite row, then return to control/sampling. / 每次绘制一行精灵图，然后让控制和采样继续运行。 */
 static void draw_mascot_strip(uint8_t pose, uint8_t palette, uint8_t row)
 {
-    /* Each packed byte holds two 4-bit palette indices; pixels scale 2x. */
-    /* 每个数据字节包含两个 4 位调色板索引；像素放大两倍。 */
-    const uint8_t *data = &naiwa_poses[pose][(uint16_t)row * NAIWA_ROW_BYTES];
+    /* Decode a row, then scale it 2x without touching the text regions. */
+    /* 先解码一行，再放大两倍绘制，不覆盖文字区域。 */
+    const bool touch_sprite = pose >= NAIWA_POSE_COUNT;
+    uint8_t indices[NAIWA_WIDTH];
+    if (touch_sprite) {
+        const uint8_t touch_index = pose - NAIWA_POSE_COUNT;
+        const uint8_t *data = naiwa_touch_data +
+            pgm_read_word(&naiwa_touch_offsets[touch_index]);
+        for (uint8_t previous = 0; previous < row; ++previous) {
+            const uint8_t length = pgm_read_byte(data + 1u);
+            data += 2u + (length + 1u) / 2u;
+        }
+        const uint8_t start = pgm_read_byte(data++);
+        const uint8_t length = pgm_read_byte(data++);
+        for (uint8_t x = 0; x < NAIWA_WIDTH; ++x) {
+            if (x < start || x - start >= length) {
+                indices[x] = 0;
+            } else {
+                const uint8_t offset = x - start;
+                const uint8_t pair = pgm_read_byte(data + offset / 2u);
+                indices[x] = offset & 1u ? pair & 0x0Fu : pair >> 4;
+            }
+        }
+    } else {
+        const uint8_t *data = &naiwa_poses[pose][(uint16_t)row * NAIWA_ROW_BYTES];
+        for (uint8_t x = 0; x < NAIWA_WIDTH; x += 2u) {
+            const uint8_t pair = pgm_read_byte(data + x / 2u);
+            indices[x] = pair >> 4;
+            indices[x + 1u] = pair & 0x0Fu;
+        }
+    }
     window(NAIWA_X, NAIWA_Y + row * NAIWA_SCALE, NAIWA_PIXEL_WIDTH, NAIWA_SCALE);
     for (uint8_t repeat = 0; repeat < NAIWA_SCALE; ++repeat) {
-        for (uint8_t x = 0; x < NAIWA_ROW_BYTES; ++x) {
-            const uint8_t pair = pgm_read_byte(data + x);
-            const uint16_t left = pgm_read_word(&naiwa_palettes[palette][pair >> 4]);
-            const uint16_t right = pgm_read_word(&naiwa_palettes[palette][pair & 0x0Fu]);
-            pixel(left);
-            pixel(left);
-            pixel(right);
-            pixel(right);
+        for (uint8_t x = 0; x < NAIWA_WIDTH; ++x) {
+            const uint16_t color = touch_sprite ?
+                pgm_read_word(&naiwa_touch_palette[indices[x]]) :
+                pgm_read_word(&naiwa_palettes[palette][indices[x]]);
+            pixel(color);
+            pixel(color);
         }
     }
     display_deselect();
@@ -208,23 +245,21 @@ static void service_mascot(uint32_t now)
     uint16_t accent = TFT_BLACK;
     const uint32_t elapsed = now - mascot_since;
 
+    /* The storyboard clock runs even while a touch reaction covers its pose. */
+    /* 即使触摸表情暂时覆盖了故事板姿态，故事板计时仍继续。 */
     switch (mascot_scene) {
-        case MASCOT_IDLE:
-            if (elapsed >= 8170u) mascot_since = now;
-            else if (elapsed >= 8000u) pose = NAIWA_BLINK;
-            break;
-        case MASCOT_WAIT:
-            break;
         case MASCOT_SET:
             if (elapsed < 650u) pose = NAIWA_THINK;
             break;
         case MASCOT_HEAT:
+            if (elapsed >= MASCOT_MODE_CYCLE_MS) mascot_since = now;
             pose = elapsed >= 140u && elapsed < 570u ? NAIWA_HEAT_PAT : NAIWA_HEAT_REST;
             palette = NAIWA_HEAT;
             icon = ICON_HEAT;
             accent = TFT_CORAL;
             break;
         case MASCOT_COOL:
+            if (elapsed >= MASCOT_MODE_CYCLE_MS) mascot_since = now;
             pose = ((elapsed >= 120u && elapsed < 280u) || (elapsed >= 420u && elapsed < 600u))
                        ? NAIWA_COOL_SHIVER : NAIWA_COOL_REST;
             palette = NAIWA_COOL;
@@ -240,6 +275,9 @@ static void service_mascot(uint32_t now)
             accent = TFT_AMBER;
             break;
     }
+    if (mascot_touch_pose != TOUCH_POSE_NONE) {
+        pose = NAIWA_POSE_COUNT + (uint8_t)mascot_touch_pose - 1u;
+    }
     if (pose != drawn_pose) {
         /* A new pose restarts its row scan. / 新姿态从第一行重新绘制。 */
         drawn_pose = pose;
@@ -253,11 +291,15 @@ static void service_mascot(uint32_t now)
     }
 }
 
-static void update_mascot(const system_t *system, bool temp_ready, bool power_ready, bool at_target)
+static void update_mascot(const system_t *system, bool at_target, touch_pose_t touch_pose)
 {
-    /* Convert system status into a mascot scene and one-time target celebration. */
-    /* 将系统状态转为吉祥物场景，并在首次到达目标时庆祝一次。 */
+    /* Choose the storyboard scene independently of the temporary touch pose. */
+    /* 故事板场景的选择不受临时触摸表情影响。 */
     static bool have_settings;
+    static bool setting_feedback;
+    static bool ready_feedback;
+    static uint32_t setting_since;
+    static uint32_t ready_since;
     static settings_t previous;
     const settings_t *settings = &system->settings;
     const bool setting_changed = have_settings && (previous.mode != settings->mode ||
@@ -266,27 +308,37 @@ static void update_mascot(const system_t *system, bool temp_ready, bool power_re
     previous = *settings;
     have_settings = true;
     const uint32_t now = timebase_millis();
-    mascot_scene_t next = MASCOT_IDLE;
+    /* Outside fault and brief feedback, show the selected mode's scene. */
+    /* 除故障和短暂反馈外，显示当前所选模式的场景。 */
+    mascot_scene_t next = settings->mode == MODE_HEATING ? MASCOT_HEAT : MASCOT_COOL;
 
-    if (system->state != STATE_RUNNING) celebrated_target = false;
+    if (setting_changed) {
+        setting_feedback = true;
+        setting_since = now;
+    }
+    if (setting_feedback && now - setting_since >= 700u) setting_feedback = false;
+    if (system->state != STATE_RUNNING) {
+        celebrated_target = false;
+        ready_feedback = false;
+    } else if (!celebrated_target && at_target) {
+        celebrated_target = true;
+        ready_feedback = true;
+        ready_since = now;
+    }
+    if (ready_feedback && now - ready_since >= 750u) ready_feedback = false;
+
     if (system->state == STATE_FAULT) {
         next = MASCOT_FAULT;
         if (mascot_scene != MASCOT_FAULT) next_text_chunk = LINE_STATUS * LINE_CHUNKS;
-    } else if (system->state == STATE_RUNNING && power_ready) {
-        next = settings->mode == MODE_HEATING ? MASCOT_HEAT : MASCOT_COOL;
-        if (!celebrated_target && at_target) {
-            celebrated_target = true;
-            next = MASCOT_READY;
-        } else if (mascot_scene == MASCOT_READY && now - mascot_since < 750u) {
-            next = MASCOT_READY;
-        }
-    } else if (system->state == STATE_RUNNING || !temp_ready) {
-        next = MASCOT_WAIT;
-    } else if (setting_changed || (mascot_scene == MASCOT_SET && now - mascot_since < 670u)) {
+    } else if (ready_feedback) {
+        next = MASCOT_READY;
+    } else if (setting_feedback) {
         next = MASCOT_SET;
     }
+    mascot_touch_pose = touch_pose;
     if (next != mascot_scene || (next == MASCOT_SET && setting_changed)) {
-        /* Resume the thermal resting pose after celebration. / 庆祝结束后恢复冷热模式的静止姿态。 */
+        /* A state transition starts its own storyboard animation. */
+        /* 每次场景切换都从头播放该场景的故事板动画。 */
         const bool resume = mascot_scene == MASCOT_READY &&
                             (next == MASCOT_HEAT || next == MASCOT_COOL);
         mascot_scene = next;
@@ -445,11 +497,11 @@ static const char *fault_text(uint8_t faults, uint8_t extra)
 
 void lcd_update(const system_t *system, temperature_data_t temp, bool temp_ready,
                 bool power_ready, bool power_off_verified, bool at_target,
-                uint8_t faults, uint8_t extra_faults)
+                touch_pose_t touch_pose, uint8_t faults, uint8_t extra_faults)
 {
     /* Build desired lines; lcd_service() performs the actual SPI drawing. */
     /* 这里只准备目标文字；实际 SPI 绘制由 lcd_service() 执行。 */
-    update_mascot(system, temp_ready, power_ready, at_target);
+    update_mascot(system, at_target, touch_pose);
     char line[LINE_CHARS + 1u];
     char value[9];
     format_temperature(value, temp.plate_centi_c, temp.plate_valid);

@@ -5,6 +5,8 @@
 #define RELAY_SETTLE_MS 40u
 #define RELAY_START_TIMEOUT_MS 100u
 #define RELAY_RELEASE_MS 50u
+/* Timer1 counts per PWM period, and the direction and DIAG pin masks. */
+/* Timer1 每个 PWM 周期的计数值，以及方向和 DIAG 引脚掩码。 */
 #define PWM_COUNTS (F_CPU / TEC_PWM_HZ)
 #define DIRECTION_MASK (_BV(TEC_INA_BIT) | _BV(TEC_INB_BIT))
 #define DIAG_MASK (_BV(TEC_DIAGA_BIT) | _BV(TEC_DIAGB_BIT))
@@ -13,6 +15,8 @@
 #error "Timer1 cannot generate the required PWM at this F_CPU."
 #endif
 
+/* Relay power: off, waiting for VIN after closing, or verified ready. */
+/* 继电器供电状态：关闭、吸合后等待 VIN、已确认就绪。 */
 typedef enum { POWER_OFF, POWER_SETTLING, POWER_READY } power_t;
 /* Track power transitions and the last commanded polarity. / 记录电源状态转换及上次输出极性。 */
 static power_t power;
@@ -96,6 +100,8 @@ bool tec_off_verified(uint16_t vin, uint32_t now)
 
 bool tec_diagnostics_ok(void)
 {
+    /* Both bridge DIAG lines must read high; builds without a bridge always pass. */
+    /* H 桥两路 DIAG 都须为高电平；没有 H 桥的版本始终通过。 */
     return !THERMOPAL_POWER_STAGE || THERMOPAL_BENCH_NO_BRIDGE ||
         (TEC_DIAG_PIN_REG & DIAG_MASK) == DIAG_MASK;
 }
@@ -115,6 +121,7 @@ void tec_arm(uint32_t now)
 
 bool tec_ready(void)
 {
+    /* True once VIN and DIAG have been verified after arming. / 吸合后 VIN 与 DIAG 均已确认时为真。 */
     return power == POWER_READY;
 }
 
@@ -194,6 +201,7 @@ void tec_control(thermal_mode_t mode, bool demand)
 
 uint8_t tec_duty(void)
 {
+    /* Current PWM duty in percent. / 当前 PWM 占空比（百分比）。 */
     return duty_pct;
 }
 
@@ -205,6 +213,7 @@ void tec_stop(uint32_t now)
     RELAY_RUN_PORT &= (uint8_t)~_BV(RELAY_RUN_BIT);
     if (power != POWER_OFF) {
         /* Start the discharge window only once per powered-to-off transition. */
+        /* 每次从通电转为断电时，只启动一次放电等待窗口。 */
         waiting_for_vin_decay = THERMOPAL_POWER_STAGE;
         power_changed_ms = now;
         last_off_ms = now;

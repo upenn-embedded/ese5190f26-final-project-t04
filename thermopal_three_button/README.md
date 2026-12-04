@@ -4,7 +4,7 @@ The ATmega328PB Xplained Mini runs the three buttons, two NTC inputs, ST7735 TFT
 
 ## Build and program
 
-In MPLAB X, use an ATmega328PB project with this directory's [main.c](main.c) as the sole entry point. Include the other firmware modules here and the root `temperature.c`, `safety.c`, `timebase.c` and `uart.c`. Use XC8 at 16 MHz and select **Make and Program Device**.
+In MPLAB X, use an ATmega328PB project with this directory's [main.c](main.c) as the sole entry point. Include all firmware C modules in this directory, including `touch.c`, `touch_reactions.c`, `temperature.c`, `safety.c` and `timebase.c`. Use XC8 at 16 MHz and select **Make and Program Device**.
 
 - **Bench, 3 V without an H-bridge.** Set `THERMOPAL_BENCH_NO_BRIDGE=1` and keep `THERMOPAL_POWER_STAGE=1`. K1 switches the TEC directly. Match the physical TEC polarity to the selected mode. At the setpoint the firmware releases K1 and displays `BRIDGE FAULT`.
 - **Product, 12 V with an H-bridge.** The default profile keeps `THERMOPAL_BENCH_NO_BRIDGE=0` and `THERMOPAL_POWER_STAGE=1`. K1 supplies the bridge, which uses DIAG feedback and PWM to drive the TEC. Verify polarity and power removal on a current-limited dummy load before attaching the TEC.
@@ -34,9 +34,13 @@ The controller updates every 50 ms. The bridge profile stops PWM at the setpoint
 
 ## Display
 
-The 160 × 128 landscape TFT shows plate temperature, target, fin temperature, mode, status and faults. Naiwa occupies a 64 × 80 region. The character blinks in standby, responds to mode or target changes, and shows distinct animations for heating, cooling, target and fault states.
+The 160 × 128 landscape TFT shows plate temperature, target, fin temperature, mode, status and faults. Naiwa occupies a 64 × 80 region. The character shows the selected mode's storyboard scene in standby and while running, responds to mode or target changes, and shows distinct animations for target and fault states.
 
-Nine 32 × 40 poses plus three RGB565 palettes occupy 5,856 bytes in flash. The driver scales one row at a time and redraws changed regions. The ThermoPal storyboard adapts artwork from `HanYang544/naiwa` at revision `e5ff4428adaca1cfbdf90f26004951de290faa6e`. To regenerate the sprites from the [storyboard](assets/naiwa-storyboard.png), run [make_naiwa_sprites.py](make_naiwa_sprites.py) with Python 3 and Pillow.
+A touch on PB4 changes only Naiwa's 64 × 80 region; the temperature, mode, and status text keeps updating. Without touch, the original storyboard controls the expression: HEAT or COOL for the selected mode in standby and while running, with its gesture repeating every 3 s, SET for about 0.7 s after a change, READY for about 0.75 s on the first target arrival, and FAULT until recovery. A touch reaction temporarily covers the current storyboard pose in every scene. The storyboard animation continues during the reaction, and the display returns to the expression for the current state when the reaction ends. The heat, cool, and fault icons continue to follow the underlying state.
+
+The touch module's active-high OUT is debounced for 20 ms. A single short tap shows surprise after a 500 ms wait. Completing four short taps within 2 s shows anger. A continuous touch shows the closed-eye smile after 1 s and returns to the current persistent scene on release. Button presses cancel active and pending touch reactions, with button feedback drawn from the original storyboard. A fresh touch is required to trigger another touch reaction. Touch never changes heating, cooling, or relay state. Set `TOUCH_ACTIVE_HIGH=0` for an active-low module.
+
+The original nine 32 × 40 poses and three RGB565 palettes come from the [storyboard](assets/naiwa-storyboard.png). The three 32 × 40 touch poses come from the [touch reaction sheet](assets/naiwa-touch-reactions-preview.png), with their rows cropped and packed in flash. The driver scales one row at a time and redraws changed regions. The ThermoPal storyboard adapts artwork from `HanYang544/naiwa` at revision `e5ff4428adaca1cfbdf90f26004951de290faa6e`. Regenerate the original sprites with [make_naiwa_sprites.py](make_naiwa_sprites.py) using Python 3 and Pillow, and the touch sprites with [make_touch_sprites.ps1](make_touch_sprites.ps1) in Windows PowerShell.
 
 ## Wiring
 
@@ -47,15 +51,16 @@ Nine 32 × 40 poses plus three RGB565 palettes occupy 5,856 bytes in flash. The 
 | Plate NTC, fin NTC and VIN_SW | PC0, PC1, PC2 | J203-1, J203-2, J203-3 |
 | TFT chip select | PB2 | J200-3 |
 | TFT MOSI and SCK | PB3, PB5 | J200-4, J200-6 |
+| Touch module OUT (active high) | PB4 | J200-5 |
 | TFT data/command | PC3 | J203-4 |
 | TFT RESET and LITE | Board RESET and module backlight supply | J204-5 for RESET. Follow module wiring for LITE. |
 | Fan MOSFET command | PC5 | J200-10 |
 | Relay RUN and TEC PWM | PB0, PB1 | J200-1, J200-2 |
 | INA and INB | PD4, PD5 | J201-5, J201-6 |
 | DIAGA and DIAGB | PD6, PD7 | J201-7, J201-8 |
-| UART RX and TX | PD0, PD1 | J201-1, J201-2 |
+| Unused UART RX | PD0 | J201-1 |
 
-The normally open buttons connect their GPIO to ground and use internal pull-ups. The TFT uses write-only SPI0. Reserve PB4 for ISP MISO and PC5 for the fan in this configuration. Display offsets and color order are configured in [board.h](board.h).
+The normally open buttons connect their GPIO to ground and use internal pull-ups. The TFT uses write-only SPI0. Connect the touch module's OUT to PB4, its GND to board GND, and power it at a voltage compatible with the MCU input. PB4 is also ISP MISO: disconnect the OUT wire while programming, then reconnect it with power off. PC5 drives the fan. PD1 is unused, and this build does not send UART logs. Display offsets and color order are configured in [board.h](board.h).
 
 ## Power and fault handling
 
@@ -70,8 +75,4 @@ The normally open buttons connect their GPIO to ground and use internal pull-ups
 - [Temperature control](temp_control.c), [safety monitor](safety_monitor.c), [power-stage driver](tec_driver.c) and [TFT driver](lcd.c)
 - [MVP wiring and measured results](../docs/mvp-bench-integration.md) and [standalone NTC test](../tests/board_smoke/README.md)
 
-UART logs at 9600 baud, 8N2, once per second. Temperatures are in hundredths of a degree Celsius. The valid bits are bit 0 for PLATE and bit 1 for FIN. Mode 0 is HEATING and 1 is COOLING. State 0 is OFF, 1 is RUNNING and 2 is FAULT. Fault bits are defined in [safety.h](../safety.h) and [safety_monitor.h](safety_monitor.h).
-
-```text
-T,plate,fin,valid,mode,state,target_or_minus1,duty,root_fault,extra_fault,vin_adc
-```
+Fault bits are defined in [safety.h](../safety.h) and [safety_monitor.h](safety_monitor.h).
