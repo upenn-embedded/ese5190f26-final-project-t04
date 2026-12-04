@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:02.000 --> 00:00:09.000
+ThermoPal: a heating and cooling coaster
+with a touch-reactive display.
+
+00:00:31.000 --> 00:00:37.000
+Cooling is selected with a 20 °C setpoint.
+
+00:00:38.000 --> 00:00:45.000
+Touch changes the character's pose.
+Cooling continues.
+
+00:01:43.000 --> 00:01:48.000
+Cooling: the screen shows a plate reading of 20.0 °C.
+
+00:02:04.000 --> 00:02:10.000
+Heating starts with the plate at 20.4 °C.
+The new setpoint is 25 °C.
+
+00:02:24.000 --> 00:02:28.000
+Heating: the screen shows a plate reading of 25.0 °C.

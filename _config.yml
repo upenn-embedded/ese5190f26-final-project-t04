@@ -1,3 +1,8 @@
 title: ThermoPal
 description: ESE 5190 Smart Devices final project by Team 4
 theme: jekyll-theme-cayman
+defaults:
+  - scope:
+      path: README.md
+    values:
+      title: ThermoPal Final Report
