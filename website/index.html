@@ -17,7 +17,7 @@
       <a class="brand" href="#top" aria-label="ThermoPal home"><span class="brand-mark" aria-hidden="true">◡</span><span>thermo<span class="brand-accent">pal</span><small> ESE 5190 · TEAM 4</small></span></a>
       <button class="menu-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button>
       <nav id="primary-nav" class="primary-nav" aria-label="Main navigation">
-        <a href="#experience">Experience</a><a href="#demo">Demo</a><a href="#engineering">Engineering</a><a href="#results">Results</a>
+        <a href="#experience">Experience</a><a href="#demo">Demo</a><a href="#photos">Photos</a><a href="#validation">Validation</a><a href="#conclusion">Conclusion</a>
         <a class="nav-source" href="https://github.com/upenn-embedded/ese5190f26-final-project-t04" target="_blank" rel="noopener noreferrer">View source</a>
       </nav>
     </div>
@@ -56,7 +56,7 @@
     <section id="demo" class="demo section-pad">
       <div class="shell demo-layout">
         <div class="demo-copy"><div class="eyebrow light"><span class="eyebrow-line"></span> SEE IT IN ACTION</div><h2>From warm to cool.<br><em>And a little hello.</em></h2><p>The final 2:28 recording shows the physical controls, live temperature readings, both TEC directions, and touch reactions.</p><div class="chapter-list" role="group" aria-label="Jump to video moments"><button type="button" class="chapter" data-time="38"><span>00:38</span> Touch reaction</button><button type="button" class="chapter" data-time="106"><span>01:46</span> Cooling target</button><button type="button" class="chapter" data-time="144"><span>02:24</span> Heating target</button></div><a class="demo-fallback" href="../videos/final/thermopal-final-demo.mp4" target="_blank" rel="noopener noreferrer">Open original video</a></div>
-        <div class="video-wrap"><div class="video-topline"><span>THERMOPAL / FINAL DEMO</span><span>02:28</span></div><video id="final-video" controls preload="none" poster="/../images/final/front.jpg" playsinline aria-label="ThermoPal final heating, cooling, and touch demo"><source src="../videos/final/thermopal-final-demo.mp4" type="video/mp4"><track kind="subtitles" src="../videos/final/demo-notes-en.vtt" srclang="en" label="English demo notes" default>Your browser does not support embedded video. Use the original video link.</video><div class="video-footer"><span>FINAL PROTOTYPE · DECEMBER 2026</span><span>HEAT / COOL / TOUCH</span></div></div>
+        <div class="video-wrap"><div class="video-topline"><span>THERMOPAL / FINAL DEMO</span><span>02:28</span></div><video id="final-video" controls preload="none" poster="../images/final/front.jpg" playsinline aria-label="ThermoPal final heating, cooling, and touch demo"><source src="../videos/final/thermopal-final-demo.mp4" type="video/mp4"><track kind="subtitles" src="../videos/final/demo-notes-en.vtt" srclang="en" label="English demo notes" default>Your browser does not support embedded video. Use the original video link.</video><div class="video-footer"><span>FINAL PROTOTYPE · DECEMBER 2026</span><span>HEAT / COOL / TOUCH</span></div></div>
       </div>
     </section>
 
@@ -72,6 +72,62 @@
       </div>
     </section>
 
+
+    <section id="photos" class="report-photos section-pad">
+      <div class="shell">
+        <div class="eyebrow"><span class="eyebrow-line"></span> FINAL PRODUCT IMAGES</div>
+        <h2>Built, wired, <em>and assembled.</em></h2>
+        <p class="report-intro">The finished enclosure, plate, buttons, TFT, touch sensor, wiring, and airflow are shown below.</p>
+        <div class="report-gallery">
+          <figure><img src="../images/final/front.jpg" alt="Final ThermoPal front view with plate, buttons, display and touch sensor" loading="lazy"><figcaption>Final front view</figcaption></figure>
+          <figure><img src="../images/final/plate-side.jpg" alt="Plate side and ventilation slots" loading="lazy"><figcaption>Plate side and airflow</figcaption></figure>
+          <figure><img src="../images/final/interior-top.jpg" alt="Open enclosure showing final electronics and wiring" loading="lazy"><figcaption>Open enclosure</figcaption></figure>
+          <figure><img src="../images/final/rear-with-cup.jpg" alt="Cup resting on the final ThermoPal plate" loading="lazy"><figcaption>Coaster in use</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="validation" class="validation section-pad">
+      <div class="shell">
+        <div class="eyebrow"><span class="eyebrow-line"></span> FINAL REPORT · REQUIREMENT CHECKS</div>
+        <h2>Validation, <em>with limits.</em></h2>
+        <p class="report-intro">These checks distinguish results measured in the final build from bench tests and requirements that still need testing. The original targets and evidence links are in the <a href="../README.pdf" target="_blank" rel="noopener noreferrer">full final report</a>.</p>
+
+        <div id="srs" class="validation-group">
+          <div class="validation-heading"><span>01 / SOFTWARE</span><h3>SRS Validation</h3><p>Software requirements specification</p></div>
+          <div class="validation-list">
+            <article><div><strong>SRS-01</strong><span class="status partial">Partially verified</span></div><p>Plate ADC changed 511 → 443 while fin stayed 520–521; fin changed 518 → 431 while plate stayed 511–514. Independent response was shown on the bench. Sampling is configured at 200 Hz per channel; timing jitter and ±1 °C calibration still need measurements.</p></article>
+            <article><div><strong>SRS-02</strong><span class="status partial">Partially verified</span></div><p>The final demo plate rose from 20.4 °C to the 25.0 °C heating setpoint (2:04–2:24). The original 45 °C, 30-minute hold and independent probe check remain open.</p></article>
+            <article><div><strong>SRS-03</strong><span class="status open">Open</span></div><p>Fault and shutdown behavior was observed in bench runs, but the reset/watchdog, all injected fault cases, and ≤100 ms detection-to-command limit were not fully validated.</p></article>
+            <article><div><strong>SRS-04</strong><span class="status partial">Partially verified</span></div><p>The final TFT displayed plate and fin temperatures, target, mode, and status. Touch changed Naiwa’s pose around 0:39, 0:42, and 0:44 during cooling. End-to-end delay against 250 ms was not measured.</p></article>
+            <article><div><strong>SRS-05</strong><span class="status partial">Partially verified</span></div><p>A standalone button test measured 20–23 ms from sampled release to update, within 200 ms. The final demo shows setting, Start, Cancel, and mode change; full reversal interlock and fault-reset timing remain open.</p></article>
+            <article><div><strong>SRS-06</strong><span class="status open">Open</span></div><p>The 30-minute standalone operation and ≥1 Hz UART reporting trial were not reported as complete in the final validation.</p></article>
+            <article><div><strong>SRS-07</strong><span class="status open">Optional / open</span></div><p>Optional voice and push-to-talk were not part of the demonstrated final build.</p></article>
+          </div>
+        </div>
+
+        <div id="hrs" class="validation-group">
+          <div class="validation-heading"><span>02 / HARDWARE</span><h3>HRS Validation</h3><p>Hardware requirements specification</p></div>
+          <div class="validation-list">
+            <article><div><strong>HRS-01</strong><span class="status met">Demonstrated</span></div><p>One build integrated buttons, touch and analog temperature inputs; display and bidirectional TEC outputs; and an SPI display.</p></article>
+            <article><div><strong>HRS-02 / 03</strong><span class="status partial">Plate only</span></div><p>The final TFT showed the plate cooling 25.4 → 20.0 °C and heating 20.4 → 25.0 °C. These are plate readings, not the original 150 g water warming/cooling or passive-coaster comparison targets.</p></article>
+            <article><div><strong>HRS-04</strong><span class="status partial">Bench checks</span></div><p>Separate branch tests measured 5.0883 V from the loaded logic buck, 0.241 A for the fan, and 11.925 V at K1 with a 200 Ω load. The full system ≤6 A limit with TEC attached remains untested.</p></article>
+            <article><div><strong>HRS-05</strong><span class="status partial">Bench checks</span></div><p>Opening either thermostat path kept the unloaded relay contacts open (2 of 2 paths). Installed thermostat trip temperatures, mounting lag, and post-trip temperature still need testing.</p></article>
+            <article><div><strong>HRS-06</strong><span class="status open">Open</span></div><p>The 1 kg proof load, tipping, deformation, and accessible surface temperature targets were not reported as measured.</p></article>
+            <article><div><strong>HRS-07</strong><span class="status open">Open</span></div><p>Condensation and the specified ambient/humidity range were not fully validated.</p></article>
+            <article><div><strong>HRS-08</strong><span class="status partial">Built; tests open</span></div><p>The assembled enclosure has ventilation and a lid that opens for service. Formal liquid separation, clearance, and access checks were not reported as complete.</p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="conclusion" class="conclusion section-pad">
+      <div class="shell conclusion-inner">
+        <div><div class="eyebrow light"><span class="eyebrow-line"></span> FINAL REPORT</div><h2>Conclusion.</h2></div>
+        <div><p>Our largest debugging lesson came from Cancel: PWM and the relay command stopped immediately, but the bridge supply voltage needed more time to fall. The final firmware waits for the switched rail to settle before deciding that a VIN fault remains.</p><p>ThermoPal finished with one TEC for heating and cooling, one display for readings and Naiwa, and a touch response that works during a cooling run. The next experiment is a matched water-temperature comparison against a passive coaster, with bridge-voltage and TEC-current test points added before closing the case.</p><a class="text-link light-link" href="../README.pdf" target="_blank" rel="noopener noreferrer">Read the full final report</a></div>
+      </div>
+    </section>
+
     <section id="results" class="results section-pad"><div class="shell"><div class="results-head"><div class="eyebrow light"><span class="eyebrow-line"></span> FINAL DEMO RESULTS</div><h2>What we actually <em>measured.</em></h2><p>These are plate temperatures read from the final TFT recording. They show the assembled prototype reaching both demo setpoints.</p></div><div class="metrics"><article class="metric"><div class="metric-top"><span class="metric-icon">❄</span><span>COOLING / PLATE</span></div><div class="metric-values">25.4<span>°C</span> <i aria-hidden="true">→</i> 20.0<span>°C</span></div><p>Reached the cooling setpoint in the recorded final demo.</p></article><article class="metric"><div class="metric-top"><span class="metric-icon">☀</span><span>HEATING / PLATE</span></div><div class="metric-values">20.4<span>°C</span> <i aria-hidden="true">→</i> 25.0<span>°C</span></div><p>Reached the heating setpoint in the recorded final demo.</p></article></div><figure class="results-proof"><img src="../images/final/thermal-demo-readings.jpg" alt="Time-stamped final demonstration frames showing the plate at cooling and heating setpoints" loading="lazy"><figcaption>Time-stamped readings from the final demonstration.</figcaption></figure><p class="results-note"><strong>Scope of these results.</strong> The measurements are of the plate, not the liquid inside a cup. The original 150 g water targets and passive-coaster comparison still require separate testing.</p></div></section>
 
     <section class="closing section-pad"><div class="shell closing-inner"><div><div class="eyebrow"><span class="eyebrow-line"></span> TEAM 4 · ESE 5190</div><h2>Made to keep <em>company.</em></h2><p>ThermoPal brings temperature control and a playful touch response to one desk companion.</p><div class="team-names">Yiran Zhu <span>·</span> Qianya Gao <span>·</span> Yuchen He</div></div><div class="closing-actions"><a class="button button-dark" href="https://github.com/upenn-embedded/ese5190f26-final-project-t04" target="_blank" rel="noopener noreferrer">Explore the code</a><a class="text-link" href="../README.pdf" target="_blank" rel="noopener noreferrer">Read the final report</a></div></div></section>
@@ -79,3 +135,4 @@
   <footer class="site-footer"><div class="shell"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">◡</span><span>thermo<span class="brand-accent">pal</span></span></a><span>AN ESE 5190 FINAL PROJECT · UNIVERSITY OF PENNSYLVANIA</span><a href="#top">BACK TO TOP</a></div></footer>
 </body>
 </html>
+
